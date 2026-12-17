@@ -1,0 +1,12 @@
+:root {
+  --ink: #1e2440;
+  --ink-muted: #565e7d;
+  --page: #f4f6fb;
+  --card: #ffffff;
+  --card-line: #cbd3ea;
+  --action: #3d5bd6;
+  --aqua: #0f8b99;
+  --ok: #156a3f;
+  --bad: #9a3412;
+  --font: "Heebo", system-ui, sans-serif;
+}
