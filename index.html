@@ -3,21 +3,36 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>SafeRide</title>
+  <title>SafeRide · כניסה</title>
+  <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&display=swap">
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/base.css">
 </head>
 <body>
-  <main>
-    <h1 dir="ltr"><span class="safe">Safe</span><span class="ride">Ride</span></h1>
-    <p>בדיקת תשתית. עדיין אין כאן כניסה או מסכי הסעות.</p>
-    <ul aria-live="polite">
-      <li id="client"><b>Supabase בדפדפן:</b> <span>בודק…</span></li>
-      <li id="ask"><b>api/ask:</b> <span>בודק…</span></li>
-      <li id="decide"><b>api/decide:</b> <span>בודק…</span></li>
-    </ul>
-  </main>
+  <div class="app">
+    <header class="hd" style="text-align:center">
+      <div class="t1" dir="ltr" style="padding-top:24px"><span class="safe">Safe</span><span class="ride">Ride</span></div>
+      <p class="kick">הסעות משותפות לחוגים</p>
+    </header>
+    <main class="sheet">
+      <div class="pgttl"><h1 class="t2">כניסה</h1></div>
+      <form id="login" class="card">
+        <div class="field">
+          <label for="email">אימייל</label>
+          <input class="in" id="email" name="email" type="email" autocomplete="username" dir="ltr" required>
+        </div>
+        <div class="field">
+          <label for="password">סיסמה</label>
+          <input class="in" id="password" name="password" type="password" autocomplete="current-password" dir="ltr" required>
+        </div>
+        <p id="error" class="err" role="alert"></p>
+        <button type="submit" class="btn primary block">כניסה</button>
+      </form>
+    </main>
+  </div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"></script>
-  <script type="module" src="js/pages/status.js"></script>
+  <script type="module" src="js/pages/login.js"></script>
 </body>
 </html>

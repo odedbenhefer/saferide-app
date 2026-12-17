@@ -3,7 +3,9 @@
 הגרסה האמיתית (MVP): אתר ב-GitHub Pages, שתי פונקציות ב-Vercel ומסד נתונים ב-Supabase. נתוני דמה בלבד.
 מסמכי האפיון (MILESTONES, ARCHITECTURE) נמצאים מחוץ לריפו הזה.
 
-## מצב: M1 (תשתית), פרוס
+## מצב: M2 (כניסה לפי תפקיד, מנהל החוג וחשבון ילד), בבנייה
+
+המסכים: `index.html` (כניסה), `home.html` (פרופיל הורה), `admin.html` (אימות הורים), `child.html`. העיצוב לפי design_system_v1020.
 
 אתר: https://odedbenhefer.github.io/saferide-app/ · שרת: https://saferide-app-iota.vercel.app
 
