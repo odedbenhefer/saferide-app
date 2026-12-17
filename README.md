@@ -13,6 +13,6 @@
 3. `js/config.js`: כתובת הפרויקט, המפתח הציבורי וכתובת Vercel.
 4. GitHub Pages: ענף main, תיקיית השורש.
 
-## חסר
+## גופן
 
-- `assets/fonts/Heebo-Variable.ttf` (גופן Heebo, רישיון OFL).
+`assets/fonts/Heebo-Variable.ttf`: Heebo מתוך google/fonts, רישיון SIL OFL 1.1.
