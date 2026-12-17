@@ -20,5 +20,5 @@ async function check(id, path, describe) {
 }
 
 show('client', Boolean(client), client ? 'נוצר חיבור' : 'עדיין לא הוגדר פרויקט');
-check('ask', '/api/ask', (d) => `${d.message} · ${d.today}`);
+check('ask', '/api/ask', (d) => `עונה · ${d.today}`);
 check('decide', '/api/decide', (d) => (d.testRowRead ? 'קראה שורה ממסד הנתונים' : 'אין שורת בדיקה'));
