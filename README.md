@@ -13,6 +13,13 @@
 3. `js/config.js`: כתובת הפרויקט, המפתח הציבורי וכתובת Vercel.
 4. GitHub Pages: ענף main, תיקיית השורש.
 
+## M2: הקמה
+
+1. בדשבורד של Supabase, ב-Authentication, מכבים את "Allow new users to sign up".
+2. יוצרים ידנית שבעה משתמשים עם "Auto Confirm User": `admin@example.com`, `dana@example.com`, `sharon@example.com`, `michal@example.com`, `avi@example.com`, `noam@example.com`, `gal@example.com`. הסיסמאות לא נשמרות בריפו.
+3. מריצים את `db/policies.sql`, אחריו `db/child-role.sql` ואז `db/seed.sql`.
+4. בדיקת חשבון ילד (Node.js 24): `node scripts/test-child-access.mjs`, עם `CHILD_EMAIL` ו-`CHILD_PASSWORD` במשתני הסביבה.
+
 ## גופן
 
 `assets/fonts/Heebo-Variable.ttf`: Heebo מתוך google/fonts, רישיון SIL OFL 1.1.
