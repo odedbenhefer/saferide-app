@@ -24,6 +24,7 @@ try {
     subtitle: `חוג ${lists.activityName[me.activity_id] ?? me.activity_id}`,
   });
   content.append(
+    ...(me.can_drive ? [el('a', { class: 'btn primary block', href: 'new-ride.html' }, 'פתיחת הסעה')] : []),
     el('section', { class: 'card' }, el('h2', { class: 't3' }, 'הילד שלי'),
       me.children.length ? childCards(me.children, lists) : el('p', { class: 'mut' }, 'אין ילד משויך')),
     el('section', { class: 'card' }, el('h2', { class: 't3' }, 'אימות'),

@@ -69,3 +69,10 @@ h1, h2, p { margin: 0; }
   .prow .checks { display: flex; flex-wrap: wrap; column-gap: var(--space-5); }
   .prow .save { justify-content: flex-end; }
 }
+
+a.btn { text-decoration: none; }
+textarea.in { padding: 12px 14px; min-height: 96px; resize: vertical; line-height: 24px; }
+select.in { appearance: auto; }
+.in.bad { border-color: var(--no-fg); }
+.field .err:empty { display: none; }
+h2.done { font: 800 19px/24px var(--display); }
