@@ -3,7 +3,7 @@
 הגרסה האמיתית (MVP): אתר ב-GitHub Pages, שתי פונקציות ב-Vercel ומסד נתונים ב-Supabase. נתוני דמה בלבד.
 מסמכי האפיון (MILESTONES, ARCHITECTURE) נמצאים מחוץ לריפו הזה.
 
-## מצב: M2 (כניסה לפי תפקיד, מנהל החוג וחשבון ילד), ממתין לאישור
+## מצב: M3 (פתיחת הסעה בשפה חופשית עם Gemini), ממתין לאישור
 
 המסכים: `index.html` (כניסה), `home.html` (פרופיל הורה), `new-ride.html` (פתיחת הסעה), `admin.html` (אימות הורים), `child.html`. העיצוב לפי design_system_v1020.
 
@@ -25,3 +25,8 @@
 ## גופן
 
 `assets/fonts/Heebo-Variable.ttf`: Heebo מתוך google/fonts, רישיון SIL OFL 1.1.
+
+## M3: משתני סביבה של ה-AI (ב-Vercel, לא בריפו)
+
+`GEMINI_API_KEY` (סודי, נוצר ב-Google AI Studio), `GEMINI_MODEL` (ברירת מחדל `gemini-3.8-flash`), `GEMINI_FALLBACK_MODEL` (ברירת מחדל `gemini-3.5-flash-lite`). אחרי שינוי משתנה צריך פריסה מחדש.
+בדיקות ה-AI: `ai-tests.md` ו-`node scripts/run-ai-tests.mjs`.
