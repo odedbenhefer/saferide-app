@@ -3,7 +3,7 @@
 הגרסה האמיתית (MVP): אתר ב-GitHub Pages, שתי פונקציות ב-Vercel ומסד נתונים ב-Supabase. נתוני דמה בלבד.
 מסמכי האפיון (MILESTONES, ARCHITECTURE) נמצאים מחוץ לריפו הזה.
 
-## מצב: M6 אושר (20.12.2026). ה-MVP (M1 עד M6) מוכן להצגה. M7 (Should) טרם התחיל
+## מצב: M7 (ביטול, השלמה, הגענו בבטחה, תמונת פרופיל) נבנה, ממתין לאישור. M1 עד M6 מאושרים
 
 המסכים: `index.html` (כניסה), `home.html` (בית: כרטיסי חוג), `my-ride.html` (ניהול הסעות), `notifs.html` (התראות), `profile.html` (פרופיל), `new-ride.html` (פתיחת הסעה), `request.html` (בקשת הצטרפות), `child.html` (השיבוץ של הילד), `admin.html` (אימות הורים), `child.html`. העיצוב לפי design_system_v1020.
 
