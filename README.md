@@ -3,7 +3,7 @@
 הגרסה האמיתית (MVP): אתר ב-GitHub Pages, שתי פונקציות ב-Vercel ומסד נתונים ב-Supabase. נתוני דמה בלבד.
 מסמכי האפיון (MILESTONES, ARCHITECTURE) נמצאים מחוץ לריפו הזה.
 
-## מצב: M5 (בקשת הצטרפות זוגית ומסך הילד), ממתין לאישור
+## מצב: M6 (המסיע מאשר ודוחה, שחרור מקומות), ממתין לאישור
 
 המסכים: `index.html` (כניסה), `home.html` (בית: כרטיסי חוג), `my-ride.html` (ניהול הסעות), `notifs.html` (התראות), `profile.html` (פרופיל), `new-ride.html` (פתיחת הסעה), `request.html` (בקשת הצטרפות), `child.html` (השיבוץ של הילד), `admin.html` (אימות הורים), `child.html`. העיצוב לפי design_system_v1020.
 
