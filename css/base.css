@@ -175,3 +175,13 @@ fieldset.dirbox legend { padding: 0 6px; }
 .notice.ok { background: var(--ok-bg); color: var(--ok-fg); }
 .notice.err { background: #FDE3E8; color: var(--no-fg); }
 .pick:has(:focus-visible) { outline: 3px solid var(--action); outline-offset: 2px; }
+.btn.danger { background: var(--no-fg); color: #fff; }
+dialog.confirm { border: 0; border-radius: var(--r-card, 20px); padding: var(--space-5); max-width: min(92vw, 420px); background: var(--card); color: var(--ink); box-shadow: 0 12px 40px rgba(20, 24, 50, .35); }
+dialog.confirm::backdrop { background: rgba(20, 24, 50, .5); }
+dialog.confirm .row { margin-top: var(--space-4); gap: var(--space-3); }
+dialog.confirm .row .btn { flex: 1; }
+.arrival-card { display: flex; gap: var(--space-3); align-items: flex-start; background: var(--ok-bg); color: var(--ok-fg); border-radius: var(--r-card, 20px); padding: var(--space-4); }
+.arrival-card .t3 { color: var(--ok-fg); }
+.hist-row { display: flex; justify-content: space-between; gap: var(--space-3); padding: var(--space-3) 0; border-top: 1px solid var(--line); }
+.hist-row:first-of-type { border-top: 0; }
+.photo-btn { display: flex; align-items: center; gap: var(--space-4); }

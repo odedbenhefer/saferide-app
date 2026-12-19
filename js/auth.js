@@ -3,7 +3,7 @@ import { client } from './supabase.js';
 
 const PAGES = { admin: 'admin.html', child: 'child.html', parent: 'home.html' };
 // phone is not readable from the browser, so the columns are listed one by one.
-export const PARENT_COLUMNS = 'id,full_name,activity_id,role,child_refs,can_drive,license_status,insurance_status,background_status,verified_at,children';
+export const PARENT_COLUMNS = 'id,full_name,photo_path,activity_id,role,child_refs,can_drive,license_status,insurance_status,background_status,verified_at,children';
 
 function go(page) {
   location.replace(page);

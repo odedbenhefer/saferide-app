@@ -52,9 +52,9 @@ export function scheduleItem({ activity, childId, requests, rides, ownRides, now
   for (const direction of DIRECTIONS) {
     const mine = own.find((ride) => ride.ride_date === date && ride.direction === direction);
     const asked = live ? rideOf(request, direction, rides) : null;
-    if (mine) directions[direction] = { covered: true, by_parent: true, ride_time: mine.ride_time.slice(0, 5), driver: mine.driver ?? null };
+    if (mine) directions[direction] = { covered: true, by_parent: true, ride_id: mine.id, ride_time: mine.ride_time.slice(0, 5), driver: mine.driver ?? null };
     else if (live && statusOf(request, direction) === 'approved' && usable(asked)) {
-      directions[direction] = { covered: true, ride_time: asked.ride_time.slice(0, 5), driver: asked.driver ?? null };
+      directions[direction] = { covered: true, ride_id: asked.id, ride_time: asked.ride_time.slice(0, 5), driver: asked.driver ?? null };
     } else directions[direction] = { covered: false, pending: Boolean(live && statusOf(request, direction) === 'pending' && usable(asked)) };
   }
   const assigned = directions.to.covered && directions.from.covered;

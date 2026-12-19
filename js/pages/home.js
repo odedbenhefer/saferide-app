@@ -3,7 +3,9 @@ import { client } from '../supabase.js';
 import { requireSession } from '../auth.js';
 import { loadLists } from '../lists.js';
 import { renderShell, showLoadError } from '../shell.js';
-import { el, tabs } from '../dom.js';
+import { el, tabs, hebrewDay, shortDate } from '../dom.js';
+import { callApi } from '../api.js';
+import { weekdayOf } from '../../shared/dates.js';
 import { fetchOpenRides, buildCards } from '../matching.js';
 import { fetchRequests, fetchOwnChildRides } from '../requests.js';
 import { renderCardList } from '../cards.js';
@@ -15,16 +17,33 @@ try {
   const [rides, requests, own] = me.children.length
     ? await Promise.all([fetchOpenRides(client, me, me.children), fetchRequests(client, me.children), fetchOwnChildRides(client, me, me.children)])
     : [[], [], []];
+  // M7: children that arrived safely today or yesterday. A failed call just shows no card.
+  let arrivals = [];
+  try {
+    if (me.children.length) {
+      const { data } = await client.auth.getSession();
+      const answer = await callApi('/api/decide', { action: 'my_arrivals' }, data.session?.access_token);
+      if (answer.ok) arrivals = answer.arrivals;
+    }
+  } catch { /* no cards */ }
+  const BY = { child: 'הילד דיווח', driver: 'המסיע דיווח' };
+  const arrivalCard = (a) => el('section', { class: 'arrival-card', role: 'status' },
+    el('span', { 'aria-hidden': 'true' }, '✓'),
+    el('div', {}, el('div', { class: 't3' }, `${a.child_name} הגיע בבטחה`),
+      el('div', { class: 'bsm' }, `${lists.activityName[a.activity_id] ?? a.activity_id} · ${a.direction === 'to' ? 'הלוך' : 'חזור'} · יום ${hebrewDay(weekdayOf(a.ride_date))} ${shortDate(a.ride_date)} · ${a.ride_time}`),
+      el('div', { class: 'cap' }, a.by.map((who) => BY[who]).join(' · '))));
   let weeks = 8;
   let view = null;
   let current = 'week';
+
+  const visibleArrivals = () => (selectedChild() === 'all' ? arrivals : arrivals.filter((a) => me.children.some((c) => c.id === a.child_id && c.name === selectedChild())));
 
   const draw = () => {
     const now = new Date();
     const cards = buildCards({ children: visibleEntries(me.children), activities: lists.activities, rides, requests, own, meId: me.id, weeks, now });
     const ctx = { lists, me, now, showChild: distinctChildren(me.children).length >= 2 && selectedChild() === 'all' };
     view = tabs([
-      { id: 'week', label: 'השבוע', render: () => renderCardList(cards, ctx, { only: 'week', empty: 'אין השבוע מועדי חוג.' }) },
+      { id: 'week', label: 'השבוע', render: () => el('div', { class: 'stack' }, ...visibleArrivals().map(arrivalCard), renderCardList(cards, ctx, { only: 'week', empty: 'אין השבוע מועדי חוג.' })) },
       { id: 'future', label: 'חוגים עתידיים', render: () => renderCardList(cards, ctx, { only: 'future', empty: 'אין מועדים עתידיים.',
         more: () => { weeks += 4; draw(); } }) },
     ], current, (id) => { current = id; });

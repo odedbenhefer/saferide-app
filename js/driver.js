@@ -3,7 +3,7 @@ import { el, hebrewDay, shortDate } from './dom.js';
 import { client } from './supabase.js';
 import { callApi } from './api.js';
 import { requestRow, STATUS_CHIP } from './cards.js';
-import { weekdayOf } from '../shared/dates.js';
+import { weekdayOf, isPast, reportWindow } from '../shared/dates.js';
 
 export const dirOf = (ride) => (ride.direction === 'to' ? 'out' : 'back');
 const other = (d) => (d === 'out' ? 'back' : 'out');
@@ -37,6 +37,49 @@ async function decide(action, request, d, buttons, onResult) {
   if (answer.ok) onResult({ ok: true, message: action === 'approve' ? 'הכיוון אושר.' : 'הבקשה נדחתה, וגם הכיוון השני בוטל.' });
   else onResult({ ok: false, message: answer.message ?? 'משהו השתבש. נסו שוב.', reload: answer.code !== 'network' && answer.code !== 'server_error' });
   for (const b of buttons) b.disabled = false;
+}
+
+const END_MESSAGES = {
+  cancel: 'ההסעה בוטלה. הבקשות שלה בוטלו, והמקומות בכיוון השני שוחררו.',
+  complete: 'ההסעה סומנה כהושלמה.',
+  report_arrival: 'דווח שהגענו בבטחה. ההורים רואים את זה.',
+};
+
+// cancel, complete and report_arrival of one ride (M7). onResult is called like for a decision.
+async function endAction(action, ride, buttons, onResult) {
+  for (const b of buttons) b.disabled = true;
+  let answer;
+  try {
+    const { data } = await client.auth.getSession();
+    answer = await callApi('/api/decide', { action, ride_id: ride.id }, data.session?.access_token);
+  } catch {
+    answer = { ok: false, code: 'network', message: 'לא הצלחנו להתחבר. נסו שוב.' };
+  }
+  if (answer.ok) onResult({ ok: true, message: END_MESSAGES[action] });
+  else onResult({ ok: false, message: answer.message ?? 'משהו השתבש. נסו שוב.', reload: answer.code !== 'network' && answer.code !== 'server_error' });
+  for (const b of buttons) b.disabled = false;
+}
+
+// The buttons that end a ride: "arrived safely" during the ride day, "complete" after the ride time, and "cancel" while it is open or full.
+// Cancelling asks first, in a dialog.
+export function rideActions(ride, { onResult, now = new Date() }) {
+  const live = ride.status === 'open' || ride.status === 'full';
+  const buttons = [];
+  const all = () => buttons;
+  const arrival = ride.status !== 'cancelled' && reportWindow(ride, now) === 'open'
+    ? el('button', { type: 'button', class: 'btn primary block', onclick: () => endAction('report_arrival', ride, all(), onResult) }, 'הגענו בבטחה') : null;
+  const complete = live && isPast(ride.ride_date, ride.ride_time.slice(0, 5), now)
+    ? el('button', { type: 'button', class: 'btn secondary block', onclick: () => endAction('complete', ride, all(), onResult) }, 'סימון כהושלמה') : null;
+  const dialog = live ? el('dialog', { class: 'confirm', 'aria-labelledby': `cancel-t-${ride.id}` },
+    el('h3', { class: 't3', id: `cancel-t-${ride.id}` }, 'לבטל את ההסעה?'),
+    el('p', {}, 'כל הבקשות להסעה הזאת יבוטלו, גם הכיוון השני שלהן, והורים יצטרכו למצוא הסעה אחרת. אי אפשר לבטל את הביטול.'),
+    el('div', { class: 'row' },
+      el('button', { type: 'button', class: 'btn danger', onclick: () => { dialog.close(); endAction('cancel', ride, all(), onResult); } }, 'כן, לבטל את ההסעה'),
+      el('button', { type: 'button', class: 'btn secondary', onclick: () => dialog.close() }, 'לא, להשאיר'))) : null;
+  const cancel = live ? el('button', { type: 'button', class: 'btn secondary block', onclick: () => dialog.showModal() }, 'ביטול הסעה') : null;
+  buttons.push(...[arrival, complete, cancel].filter(Boolean));
+  const shown = [arrival, complete, cancel, dialog].filter(Boolean);
+  return shown.length ? el('div', { class: 'stack' }, ...shown) : null;
 }
 
 // One request waiting for this driver, with the other direction and its status, and the two buttons.
@@ -87,5 +130,6 @@ export function driverRideCard(ride, { lists, me, requests, people, onResult }) 
         ownRequest ? otherChip(ownRequest, d) : el('span', { class: 'chip none' }, `טרם נשלחה בקשה ל${label(other(d))}`)]) : null,
       ...approved.map((q) => kid(people.child[q.child_id] ?? 'ילד', [otherChip(q, d)]))) : null,
     waiting.length ? el('div', { class: 'stack' }, el('h4', { class: 'sec-t' }, `בקשות ממתינות (${waiting.length})`),
-      ...waiting.map((q) => pendingBlock(q, ride, { lists, people, onResult }))) : null);
+      ...waiting.map((q) => pendingBlock(q, ride, { lists, people, onResult }))) : null,
+    rideActions(ride, { onResult }));
 }

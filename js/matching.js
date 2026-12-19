@@ -1,5 +1,6 @@
 // Which open rides fit a parent's children, decided in code (no AI). ARCHITECTURE 5.5.
 import { todayInJerusalem, weekdayOf, isPast, addDays, weekIndex } from '../shared/dates.js';
+import { withStoredPhotos } from './avatars.js';
 import { requestState, isRejected, REQUEST_TEXT } from '../shared/rules.js';
 
 // Columns are listed one by one: select * on parents fails because phone is not readable.
@@ -16,7 +17,9 @@ export async function fetchOpenRides(client, me, children, now = new Date()) {
     .order('ride_date').order('ride_time')));
   const failed = answers.find((answer) => answer.error);
   if (failed) throw failed.error;
-  return answers.flatMap((answer) => answer.data);
+  const rides = answers.flatMap((answer) => answer.data);
+  await withStoredPhotos(rides.map((ride) => ride.driver));
+  return rides;
 }
 
 // The rule itself: same activity, same area, open, a free seat, the activity's weekday,

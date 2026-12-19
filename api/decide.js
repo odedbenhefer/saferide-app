@@ -1,7 +1,8 @@
-// api/decide: my_schedule (a child reads their own schedule, read only), and approve / reject of a direction of a pair request (M6).
+// api/decide: my_schedule (a child reads their own schedule), approve / reject (M6), and cancel, complete, report_arrival, my_arrivals (M7).
 import { send, fail, withCors } from '../lib/http.js';
 import { userFromRequest } from '../lib/auth.js';
 import { rest } from '../lib/rest.js';
+import { signAvatars } from '../lib/storage.js';
 import { createDecide, DecideError } from '../lib/decide-logic.js';
 import { scheduleItem } from '../shared/rules.js';
 import activities from '../data/activities.json' with { type: 'json' };
@@ -41,19 +42,38 @@ async function mySchedule(res, user) {
   const all = new Map([...asked, ...ownRides].map((ride) => [ride.id, ride]));
   const driverIds = [...new Set([...all.values()].map((ride) => ride.driver_id))];
   const drivers = driverIds.length ? await rest(`parents?id=in.(${driverIds.join(',')})&select=id,full_name,photo_path`) : [];
-  const byDriver = new Map(drivers.map((d) => [d.id, { full_name: d.full_name, photo_path: d.photo_path }]));
+  const photos = await signAvatars(driverIds);
+  const byDriver = new Map(drivers.map((d) => [d.id, { full_name: d.full_name, photo_path: photos.get(d.id) ?? d.photo_path }]));
   for (const ride of all.values()) ride.driver = byDriver.get(ride.driver_id) ?? null;
   const rides = Object.fromEntries(all);
 
   const schedule = [...entries.values()].map((child) => {
     const activity = activities.find((a) => a.id === child.activity_id);
     if (!activity) return null;
-    return scheduleItem({
+    const item = scheduleItem({
       activity, childId: child.id, rides,
       requests: requests.filter((r) => r.child_id === child.id),
       ownRides: ownRides.filter((r) => r.driver_child_id === child.id).map((r) => rides[r.id]),
     });
+    return { ...item, child_id: child.id };
   }).filter(Boolean).sort((a, b) => a.date.localeCompare(b.date) || a.activity.name.localeCompare(b.activity.name, 'he'));
+
+  // "Arrived safely" (M7): per covered direction, when it was first reported and whether this child may report now.
+  const covered = schedule.flatMap((item) => Object.values(item.directions)).filter((info) => info.covered && info.ride_id);
+  if (covered.length) {
+    const marked = await rest(`rides?id=in.(${[...new Set(covered.map((info) => info.ride_id))].join(',')})&select=id,arrivals`);
+    const arrivals = new Map(marked.map((row) => [row.id, row.arrivals ?? {}]));
+    for (const item of schedule) {
+      for (const info of Object.values(item.directions)) {
+        if (!info.covered || !info.ride_id) continue;
+        const ride = rides[info.ride_id];
+        const entry = arrivals.get(info.ride_id)?.[item.child_id] ?? {};
+        info.arrived_at = [entry.child_at, entry.driver_at].filter(Boolean).sort()[0] ?? null;
+        info.can_report = !entry.child_at && ride.status !== 'cancelled' && decide.windowOf(ride) === 'open';
+      }
+    }
+  }
+  for (const item of schedule) delete item.child_id;
   send(res, 200, { ok: true, schedule });
 }
 
@@ -75,5 +95,9 @@ export default withCors(async (req, res) => {
   if (body.action === 'my_schedule') return mySchedule(res, user);
   if (body.action === 'approve') return decision(res, user, body, decide.approve);
   if (body.action === 'reject') return decision(res, user, body, decide.reject);
+  if (body.action === 'cancel') return decision(res, user, body, decide.cancel);
+  if (body.action === 'complete') return decision(res, user, body, decide.complete);
+  if (body.action === 'report_arrival') return decision(res, user, body, decide.reportArrival);
+  if (body.action === 'my_arrivals') return decision(res, user, body, decide.myArrivals);
   fail(res, 400, 'bad_input', 'הפעולה אינה נתמכת.');
 });

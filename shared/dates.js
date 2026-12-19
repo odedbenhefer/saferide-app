@@ -48,3 +48,11 @@ export const weekStart = (date) => addDays(date, -weekdayOf(date));
 
 // 0 for the current week (today until Saturday), 1 for the next one, and so on.
 export const weekIndex = (date, now = new Date()) => Math.floor(daysBetween(weekStart(todayInJerusalem(now)), date) / 7);
+
+// "Arrived safely" window (M7): from the ride time until midnight of the same date.
+// 'too_early' before the ride time, 'open' during that date, 'closed' after it.
+export function reportWindow(ride, now = new Date()) {
+  const today = todayInJerusalem(now);
+  if (ride.ride_date > today || (ride.ride_date === today && ride.ride_time.slice(0, 5) > timeInJerusalem(now))) return 'too_early';
+  return ride.ride_date < today ? 'closed' : 'open';
+}

@@ -59,7 +59,8 @@ try {
         el('button', { type: 'button', class: 'btn secondary block', onclick: () => view.show('join') }, 'להצטרף להסעה'));
     }
     const kid = selectedChild();
-    const shown = kid === 'all' ? mine : mine.filter((ride) => me.children.filter((c) => c.name === kid)
+    const alive = mine.filter((ride) => ride.status !== 'cancelled');
+    const shown = kid === 'all' ? alive : alive.filter((ride) => me.children.filter((c) => c.name === kid)
       .some((c) => c.activity_id === ride.activity_id || c.id === ride.driver_child_id));
     const thisWeek = shown.filter((r) => weekIndex(r.ride_date, ctx.now) <= 0);
     const later = shown.filter((r) => weekIndex(r.ride_date, ctx.now) >= 1);
