@@ -26,3 +26,25 @@ export async function fetchOwnChildRides(client, me, children, now = new Date())
   if (error) throw error;
   return data;
 }
+
+// Requests that wait on, or belong to, the rides this parent drives. The database lets a driver read them (requests_read).
+export async function fetchDriverRequests(client, rideIds) {
+  if (!rideIds.length) return [];
+  const list = rideIds.join(',');
+  const { data, error } = await client.from('join_requests').select(REQUEST_COLUMNS)
+    .or(`out_ride_id.in.(${list}),back_ride_id.in.(${list})`).order('created_at');
+  if (error) throw error;
+  return data;
+}
+
+// Names of the parents and of their children, by id. A driver sees the name of a child that asks to join.
+export async function fetchPeople(client) {
+  const { data, error } = await client.from('parents').select('id,full_name,children').eq('role', 'parent');
+  if (error) throw error;
+  const people = { child: {}, parent: {} };
+  for (const parent of data) {
+    people.parent[parent.id] = parent.full_name;
+    for (const child of parent.children ?? []) people.child[child.id] ??= child.name;
+  }
+  return people;
+}

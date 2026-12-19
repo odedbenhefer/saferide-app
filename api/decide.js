@@ -1,22 +1,23 @@
-// api/decide. M5: my_schedule (a child reads their own schedule, read only). Approve and reject come in M6.
+// api/decide: my_schedule (a child reads their own schedule, read only), and approve / reject of a direction of a pair request (M6).
 import { send, fail, withCors } from '../lib/http.js';
 import { userFromRequest } from '../lib/auth.js';
 import { rest } from '../lib/rest.js';
+import { createDecide, DecideError } from '../lib/decide-logic.js';
 import { scheduleItem } from '../shared/rules.js';
 import activities from '../data/activities.json' with { type: 'json' };
 
 const ID = /^[A-Za-z0-9_-]+$/;
 const RIDE_COLUMNS = 'id,direction,activity_id,ride_date,ride_time,driver_id,status,driver_child_id';
+const decide = createDecide(rest);
 
-function actionFrom(req) {
+function bodyFrom(req) {
   try {
     const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
-    return typeof body?.action === 'string' ? body.action : '';
+    return body && typeof body === 'object' ? body : {};
   } catch {
-    return '';
+    return {};
   }
 }
-
 // The caller's role is read with the secret key from the parents row, not from claims in the token.
 async function mySchedule(res, user) {
   const [me] = await rest(`parents?id=eq.${user.id}&select=role,child_refs`);
@@ -56,10 +57,23 @@ async function mySchedule(res, user) {
   send(res, 200, { ok: true, schedule });
 }
 
+// The caller must drive the ride of the direction: checked inside the decision, against the rides table.
+async function decision(res, user, body, run) {
+  try {
+    const result = await run(user.id, body);
+    send(res, 200, { ok: true, ...result });
+  } catch (error) {
+    if (error instanceof DecideError) return fail(res, error.status, error.code, error.message);
+    throw error;
+  }
+}
+
 export default withCors(async (req, res) => {
   const user = await userFromRequest(req);
   if (!user) return fail(res, 401, 'unauthorized', 'צריך להיכנס מחדש.');
-  const action = actionFrom(req);
-  if (action === 'my_schedule') return mySchedule(res, user);
+  const body = bodyFrom(req);
+  if (body.action === 'my_schedule') return mySchedule(res, user);
+  if (body.action === 'approve') return decision(res, user, body, decide.approve);
+  if (body.action === 'reject') return decision(res, user, body, decide.reject);
   fail(res, 400, 'bad_input', 'הפעולה אינה נתמכת.');
 });

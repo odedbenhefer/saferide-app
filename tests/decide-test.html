@@ -1,0 +1,220 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>decide test</title>
+<!-- Open this page in a browser (no Node needed). It runs lib/decide-logic.js, the code of api/decide,
+     against an in-memory database that behaves like PostgREST conditional updates. Each line is PASS or FAIL. -->
+<pre id="out">running</pre>
+<script type="module">
+import { createDecide, DecideError } from '../lib/decide-logic.js';
+
+const out = [];
+const check = (name, ok, info) => out.push(`${ok ? 'PASS' : 'FAIL'} ${name}${ok ? '' : ' ' + JSON.stringify(info)}`);
+
+// ---- an in-memory PostgREST: GET and PATCH with eq, neq, in, select. One update is applied in one step. ----
+function makeDb(state, hook = () => {}) {
+  const match = (row, [key, value]) => {
+    if (key === 'select') return true;
+    const [op, ...rest] = value.split('.');
+    const arg = rest.join('.');
+    if (op === 'eq') return String(row[key]) === arg;
+    if (op === 'neq') return String(row[key]) !== arg;
+    if (op === 'in') return arg.replace(/^\(|\)$/g, '').split(',').includes(String(row[key]));
+    throw new Error('unsupported ' + value);
+  };
+  return async (path, { method = 'GET', body } = {}) => {
+    const [table, query] = path.split('?');
+    const filters = [...new URLSearchParams(query)];
+    await Promise.resolve(); // other callers may run here, like requests arriving at the same time
+    const rows = state[table].filter((row) => filters.every((f) => match(row, f)));
+    if (method === 'PATCH') {
+      for (const row of rows) Object.assign(row, body);
+      hook(table, rows);
+    }
+    const copy = rows.map((r) => ({ ...r }));
+    await Promise.resolve();
+    return copy;
+  };
+}
+
+const U = { dana: 'd0000000-0000-0000-0000-000000000001', sharon: 'd0000000-0000-0000-0000-000000000002', michal: 'd0000000-0000-0000-0000-000000000003', avi: 'd0000000-0000-0000-0000-000000000004' };
+const rid = (n) => `a0000000-0000-0000-0000-0000000000${String(n).padStart(2, '0')}`;
+const qid = (n) => `b0000000-0000-0000-0000-0000000000${String(n).padStart(2, '0')}`;
+const ride = (n, direction, driver, total, free, extra = {}) => ({ id: rid(n), direction, activity_id: 'basketball', ride_date: '2027-01-04', ride_time: direction === 'to' ? '16:30:00' : '18:30:00',
+  driver_id: driver, area_id: 'ramat_aviv', driver_child_id: null, seats_total: total, seats_free: free, status: free === 0 ? 'full' : 'open', arrivals: {}, created_at: '', ...extra });
+const request = (n, parent, child, out_, back, so, sb, extra = {}) => ({ id: qid(n), parent_id: parent, child_id: child, out_ride_id: rid(out_), back_ride_id: rid(back),
+  status_out: so, status_back: sb, end_reason: null, created_at: '', ...extra });
+
+// seats must equal total, minus the driver's child, minus directions approved in requests of other parents
+function seatsRight(state) {
+  return state.rides.filter((r) => r.status === 'open' || r.status === 'full').every((r) => {
+    const approved = state.join_requests.filter((q) => q.parent_id !== r.driver_id
+      && ((q.out_ride_id === r.id && q.status_out === 'approved') || (q.back_ride_id === r.id && q.status_back === 'approved'))).length;
+    return r.seats_free === r.seats_total - (r.driver_child_id ? 1 : 0) - approved && r.status === (r.seats_free === 0 ? 'full' : 'open');
+  });
+}
+const fails = async (promise) => { try { await promise; return null; } catch (e) { return e instanceof DecideError ? e : { code: 'OTHER', message: e.message }; } };
+const get = (state, table, id) => state[table].find((r) => r.id === id);
+
+// ---- 1. who may decide ----
+{
+  const s = { rides: [ride(1, 'to', U.dana, 4, 4), ride(2, 'from', U.sharon, 4, 4)], join_requests: [request(1, U.michal, 'noam_basketball', 1, 2, 'pending', 'pending')] };
+  const d = createDecide(makeDb(s));
+  let e = await fails(d.approve(U.sharon, { request_id: qid(1), direction: 'out' }));
+  check('approve by a driver of the OTHER direction: 403', e?.status === 403 && e.code === 'forbidden', e);
+  e = await fails(d.approve(U.michal, { request_id: qid(1), direction: 'out' }));
+  check('approve by the requesting parent: 403', e?.status === 403, e);
+  e = await fails(d.reject(U.avi, { request_id: qid(1), direction: 'back' }));
+  check('reject by any other parent: 403', e?.status === 403, e);
+  check('nothing changed after the refusals', s.rides[0].seats_free === 4 && s.join_requests[0].status_out === 'pending' && s.join_requests[0].status_back === 'pending', s);
+  e = await fails(d.approve(U.dana, { request_id: 'x', direction: 'out' }));
+  check('bad request id: 400', e?.status === 400, e);
+  e = await fails(d.approve(U.dana, { request_id: qid(1), direction: 'sideways' }));
+  check('bad direction: 400', e?.status === 400, e);
+  e = await fails(d.approve(U.dana, { request_id: qid(9), direction: 'out' }));
+  check('request that does not exist: 404', e?.status === 404, e);
+}
+
+// ---- 2. one direction approved: a seat is taken, the child is not arranged yet ----
+{
+  const s = { rides: [ride(1, 'to', U.dana, 4, 4), ride(2, 'from', U.sharon, 4, 4)], join_requests: [request(1, U.michal, 'noam_basketball', 1, 2, 'pending', 'pending')] };
+  const d = createDecide(makeDb(s));
+  const r = await d.approve(U.dana, { request_id: qid(1), direction: 'out' });
+  check('approve out: status_out approved, status_back still pending', r.request.status_out === 'approved' && r.request.status_back === 'pending', r);
+  check('approve out: seats 4 -> 3, ride still open', s.rides[0].seats_free === 3 && s.rides[0].status === 'open' && s.rides[1].seats_free === 4, s.rides);
+  const e = await fails(d.approve(U.dana, { request_id: qid(1), direction: 'out' }));
+  check('approving the same direction twice: 409 request_not_pending, no extra seat', e?.status === 409 && e.code === 'request_not_pending' && s.rides[0].seats_free === 3, e);
+  await d.approve(U.sharon, { request_id: qid(1), direction: 'back' });
+  check('both directions approved: both statuses approved, both seats taken', s.join_requests[0].status_out === 'approved' && s.join_requests[0].status_back === 'approved' && s.rides[1].seats_free === 3, s);
+  check('seat count matches the approvals', seatsRight(s));
+}
+
+// ---- 3. the last seat: full in the same update, and a full ride cannot take another ----
+{
+  const s = { rides: [ride(1, 'to', U.dana, 3, 1), ride(2, 'from', U.sharon, 4, 4)],
+    join_requests: [request(1, U.michal, 'noam_basketball', 1, 2, 'pending', 'pending'), request(2, U.avi, 'noam_kids', 1, 2, 'pending', 'pending')] };
+  const d = createDecide(makeDb(s));
+  await d.approve(U.dana, { request_id: qid(1), direction: 'out' });
+  check('last seat: seats_free 0 and status full after one approval', s.rides[0].seats_free === 0 && s.rides[0].status === 'full', s.rides[0]);
+  const e = await fails(d.approve(U.dana, { request_id: qid(2), direction: 'out' }));
+  check('approve on a full ride: 409 with the "last seat taken" message', e?.status === 409 && e.code === 'ride_not_open' && e.message === 'המקום האחרון כבר נתפס. הבקשה לא אושרה.', e);
+  check('the second request stayed pending, seats unchanged', s.join_requests[1].status_out === 'pending' && s.rides[0].seats_free === 0, s);
+}
+
+// ---- 4. TWO APPROVALS AT THE SAME MOMENT FOR THE LAST SEAT: exactly one succeeds ----
+{
+  let ok = 0;
+  const outcomes = [];
+  for (let round = 0; round < 25; round += 1) {
+    const s = { rides: [ride(1, 'to', U.dana, 2, 1, { driver_child_id: 'ron_basketball' }), ride(2, 'from', U.sharon, 4, 4)],
+      join_requests: [request(1, U.michal, 'noam_basketball', 1, 2, 'pending', 'pending'), request(2, U.avi, 'noam_kids', 1, 2, 'pending', 'pending')] };
+    const d = createDecide(makeDb(s));
+    const results = await Promise.allSettled([
+      d.approve(U.dana, { request_id: qid(1), direction: 'out' }),
+      d.approve(U.dana, { request_id: qid(2), direction: 'out' }),
+    ]);
+    const wins = results.filter((r) => r.status === 'fulfilled').length;
+    const lost = results.filter((r) => r.status === 'rejected' && r.reason.status === 409 && r.reason.message === 'המקום האחרון כבר נתפס. הבקשה לא אושרה.').length;
+    const approved = s.join_requests.filter((q) => q.status_out === 'approved').length;
+    outcomes.push(wins === 1 && lost === 1 && approved === 1 && s.rides[0].seats_free === 0 && s.rides[0].status === 'full' && seatsRight(s));
+    if (outcomes[round]) ok += 1;
+  }
+  check('two approvals for the last seat, 25 rounds: exactly one approved, the other refused with the message, seats 0 and full', ok === 25, { ok });
+}
+
+// ---- 5. reject: both directions rejected, the seat of the other direction is released (two different drivers) ----
+{
+  const s = { rides: [ride(1, 'to', U.dana, 2, 0), ride(2, 'from', U.sharon, 4, 4)],
+    join_requests: [request(1, U.michal, 'noam_basketball', 1, 2, 'approved', 'pending')] };
+  s.rides[0].driver_child_id = 'ron_basketball'; // total 2: the driver's child plus one approved
+  const d = createDecide(makeDb(s));
+  const r = await d.reject(U.sharon, { request_id: qid(1), direction: 'back' });
+  check('reject back (driver sharon): both rejected with end_reason back_rejected', r.request.status_out === 'rejected' && r.request.status_back === 'rejected' && r.request.end_reason === 'back_rejected', r);
+  check('the approved seat of the other driver (dana) is released, ride full -> open', s.rides[0].seats_free === 1 && s.rides[0].status === 'open', s.rides[0]);
+  check('the rejected direction was pending: no seat of sharon changed', s.rides[1].seats_free === 4, s.rides[1]);
+  check('seat count matches', seatsRight(s));
+  const e = await fails(d.reject(U.sharon, { request_id: qid(1), direction: 'back' }));
+  check('rejecting an already closed request: 409', e?.status === 409 && e.code === 'request_not_pending', e);
+  const e2 = await fails(d.approve(U.sharon, { request_id: qid(1), direction: 'back' }));
+  check('approving after the other direction was rejected: 409, no seat taken', e2?.status === 409 && s.rides[1].seats_free === 4, e2);
+}
+{
+  // the other way: dana rejects, sharon's approved seat comes back
+  const s = { rides: [ride(1, 'to', U.dana, 4, 4), ride(2, 'from', U.sharon, 2, 0, { driver_child_id: 'gal_basketball' })],
+    join_requests: [request(1, U.michal, 'noam_basketball', 1, 2, 'pending', 'approved')] };
+  const d = createDecide(makeDb(s));
+  await d.reject(U.dana, { request_id: qid(1), direction: 'out' });
+  check('reject out (driver dana): sharon\'s approved seat is released and her full ride is open again', s.rides[1].seats_free === 1 && s.rides[1].status === 'open' && s.join_requests[0].end_reason === 'out_rejected', s);
+  check('seat count matches', seatsRight(s));
+}
+
+// ---- 6. a rejected direction that was already approved cannot be rejected by the driver ----
+{
+  const s = { rides: [ride(1, 'to', U.dana, 4, 3), ride(2, 'from', U.sharon, 4, 4)], join_requests: [request(1, U.michal, 'noam_basketball', 1, 2, 'approved', 'pending')] };
+  const d = createDecide(makeDb(s));
+  const e = await fails(d.reject(U.dana, { request_id: qid(1), direction: 'out' }));
+  check('reject of a direction that is already approved: 409, seat stays taken', e?.status === 409 && s.rides[0].seats_free === 3 && s.join_requests[0].status_out === 'approved', e);
+}
+
+// ---- 7. the driver's own child: the own direction is approved from the start and is never released or taken twice ----
+{
+  const s = { rides: [ride(1, 'to', U.dana, 4, 3, { driver_child_id: 'ron_basketball' }), ride(2, 'from', U.sharon, 4, 4)],
+    join_requests: [request(1, U.dana, 'ron_basketball', 1, 2, 'approved', 'pending')] };
+  const d = createDecide(makeDb(s));
+  let e = await fails(d.approve(U.dana, { request_id: qid(1), direction: 'out' }));
+  check('own direction of the driver\'s child cannot be approved again (409), seats unchanged', e?.status === 409 && s.rides[0].seats_free === 3, e);
+  e = await fails(d.reject(U.dana, { request_id: qid(1), direction: 'out' }));
+  check('own direction cannot be rejected by the parent (409), the child stays in the ride', e?.status === 409 && s.rides[0].seats_free === 3 && s.join_requests[0].status_out === 'approved', e);
+  const r = await d.reject(U.sharon, { request_id: qid(1), direction: 'back' });
+  check('other driver rejects the other direction: both rejected', r.request.status_out === 'rejected' && r.request.status_back === 'rejected' && r.request.end_reason === 'back_rejected', r);
+  check('the parent\'s own ride keeps seats_free 3 and the child stays in it', s.rides[0].seats_free === 3 && s.rides[0].driver_child_id === 'ron_basketball' && s.rides[0].status === 'open', s.rides[0]);
+  check('seat count matches', seatsRight(s));
+}
+{
+  // the other driver approved the other direction first, then rejects: the seat comes back for the other driver, own ride not released
+  const s = { rides: [ride(1, 'to', U.dana, 4, 3, { driver_child_id: 'ron_basketball' }), ride(2, 'from', U.sharon, 4, 3)],
+    join_requests: [request(1, U.dana, 'ron_basketball', 1, 2, 'approved', 'approved')] };
+  s.join_requests[0].status_back = 'pending';
+  const d = createDecide(makeDb(s));
+  await d.approve(U.sharon, { request_id: qid(1), direction: 'back' });
+  check('child-driver request: sharon approves, her seat taken (4 -> 2 after being 3)', s.rides[1].seats_free === 2 && s.join_requests[0].status_back === 'approved', s);
+}
+
+// ---- 8. approve and reject of the same request at the same moment ----
+{
+  let consistent = 0;
+  for (let round = 0; round < 25; round += 1) {
+    const s = { rides: [ride(1, 'to', U.dana, 4, 4), ride(2, 'from', U.sharon, 4, 4)], join_requests: [request(1, U.michal, 'noam_basketball', 1, 2, 'pending', 'pending')] };
+    const d = createDecide(makeDb(s));
+    await Promise.allSettled([
+      d.approve(U.dana, { request_id: qid(1), direction: 'out' }),
+      d.reject(U.sharon, { request_id: qid(1), direction: 'back' }),
+    ]);
+    const q = s.join_requests[0];
+    const closed = q.status_out === 'rejected' && q.status_back === 'rejected' && q.end_reason === 'back_rejected';
+    if (closed && s.rides[0].seats_free === 4 && seatsRight(s)) consistent += 1;
+  }
+  check('approve (dana) against reject (sharon) at the same moment, 25 rounds: request rejected and no seat left taken', consistent === 25, { consistent });
+}
+
+// ---- 9. an approval that fails halfway gives the seat back ----
+{
+  const s = { rides: [ride(1, 'to', U.dana, 4, 4), ride(2, 'from', U.sharon, 4, 4)], join_requests: [request(1, U.michal, 'noam_basketball', 1, 2, 'pending', 'pending')] };
+  // right after the seat is taken, someone else closes the request
+  const hook = (table, rows) => { if (table === 'rides' && rows[0]?.id === rid(1) && rows[0].seats_free === 3) Object.assign(s.join_requests[0], { status_out: 'rejected', status_back: 'rejected', end_reason: 'back_rejected' }); };
+  const d = createDecide(makeDb(s, hook));
+  const e = await fails(d.approve(U.dana, { request_id: qid(1), direction: 'out' }));
+  check('request closed after the seat was taken: 409 and the seat is given back', e?.status === 409 && e.code === 'request_not_pending' && s.rides[0].seats_free === 4 && s.rides[0].status === 'open', { e, ride: s.rides[0] });
+}
+
+// ---- 10. cancelled or completed rides are not touched by a release ----
+{
+  const s = { rides: [ride(1, 'to', U.dana, 4, 3, { status: 'cancelled' }), ride(2, 'from', U.sharon, 4, 3)], join_requests: [request(1, U.michal, 'noam_basketball', 1, 2, 'approved', 'pending')] };
+  const d = createDecide(makeDb(s));
+  await d.reject(U.sharon, { request_id: qid(1), direction: 'back' });
+  check('releasing a seat of a cancelled ride changes nothing', s.rides[0].seats_free === 3 && s.rides[0].status === 'cancelled', s.rides[0]);
+  const e = await fails(d.approve(U.dana, { request_id: qid(1), direction: 'out' }));
+  check('approve on a cancelled ride: 409 "ride not open"', e?.status === 409, e);
+}
+
+document.getElementById('out').textContent = out.join('\n') + `\n\n${out.filter((l) => l.startsWith('PASS')).length} PASS, ${out.filter((l) => l.startsWith('FAIL')).length} FAIL`;
+</script>

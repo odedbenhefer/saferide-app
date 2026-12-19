@@ -1,13 +1,15 @@
-// Notifications and the shared message board. A request-approved card is a query over the requests, not a table (ARCHITECTURE 3.5).
+// Notifications and the shared message board. A card is a query over the requests, not a table (ARCHITECTURE 3.5):
+// "request approved" for the parent of the child, "new join request" for the driver whose ride is asked for.
 import { client } from '../supabase.js';
 import { requireSession } from '../auth.js';
 import { loadLists } from '../lists.js';
 import { renderShell, showLoadError } from '../shell.js';
 import { el, tabs, hebrewDay, shortDate } from '../dom.js';
 import { createBoard } from '../talk.js';
-import { fetchRequests } from '../requests.js';
+import { fetchRequests, fetchDriverRequests, fetchPeople } from '../requests.js';
 import { requestState, REQUEST_TEXT } from '../../shared/rules.js';
 import { requestRow } from '../cards.js';
+import { pendingBlock, waitingFor } from '../driver.js';
 import { visibleEntries } from '../children.js';
 import { weekdayOf, todayInJerusalem } from '../../shared/dates.js';
 
@@ -31,21 +33,60 @@ try {
   const lists = await loadLists();
   const params = new URLSearchParams(location.search);
   const today = todayInJerusalem();
-  const requests = (await fetchRequests(client, me.children)).filter((r) => r.out.ride_date >= today && requestState(r) !== 'rejected' && approvedByDriver(r));
-  const board = createBoard({ me, lists });
-  const shown = () => {
-    const mine = new Set(visibleEntries(me.children).map((c) => c.id));
-    return requests.filter((r) => mine.has(r.child_id));
+
+  let mine = [];
+  let driverRequests = [];
+  let people = { child: {}, parent: {} };
+  let approved = [];
+  let notice = null;
+  const load = async () => {
+    approved = (await fetchRequests(client, me.children)).filter((r) => r.out.ride_date >= today && requestState(r) !== 'rejected' && approvedByDriver(r));
+    if (me.can_drive) {
+      const { data, error } = await client.from('rides')
+        .select('id,direction,activity_id,ride_date,ride_time,area_id,driver_id,driver_child_id,seats_total,seats_free,status')
+        .eq('driver_id', me.id).in('status', ['open', 'full']).gte('ride_date', today).order('ride_date').order('ride_time');
+      if (error) throw error;
+      mine = data;
+      [driverRequests, people] = await Promise.all([fetchDriverRequests(client, mine.map((r) => r.id)), fetchPeople(client)]);
+    }
   };
-  const alerts = () => (shown().length ? el('div', { class: 'stack' }, shown().map((r) => approvedCard(r, me, lists)))
-    : el('section', { class: 'card' }, el('p', { class: 'mut' }, 'אין התראות חדשות. כשבקשת הצטרפות תאושר או הסעה תשתנה, זה יופיע כאן.')));
+  await load();
+
+  const onResult = async ({ ok, message, reload = true }) => {
+    notice = { ok, message };
+    if (ok || reload) { try { await load(); } catch { /* keep what is on screen */ } }
+    draw();
+  };
+
+  const board = createBoard({ me, lists });
+  const shownApproved = () => {
+    const kids = new Set(visibleEntries(me.children).map((c) => c.id));
+    return approved.filter((r) => kids.has(r.child_id));
+  };
+  const newRequests = () => mine.flatMap((ride) => waitingFor(driverRequests, ride).map((request) => ({ request, ride })));
+  const count = () => shownApproved().length + newRequests().length;
+
+  const newRequestCard = ({ request, ride }) => {
+    const child = people.child[request.child_id] ?? 'ילד';
+    return el('section', { class: 'card' },
+      el('h2', { class: 't3' }, 'בקשת הצטרפות חדשה'),
+      el('p', { class: 'bsm mut' }, `${lists.activityName[ride.activity_id] ?? ''} · יום ${hebrewDay(weekdayOf(ride.ride_date))} · ${shortDate(ride.ride_date)} · ${ride.ride_time.slice(0, 5)}`),
+      pendingBlock(request, ride, { lists, people, onResult }));
+  };
+
+  const alerts = () => {
+    const cards = [...newRequests().map(newRequestCard), ...shownApproved().map((r) => approvedCard(r, me, lists))];
+    const list = cards.length ? el('div', { class: 'stack' }, cards)
+      : el('section', { class: 'card' }, el('p', { class: 'mut' }, 'אין התראות חדשות. כשבקשת הצטרפות תאושר או הסעה תשתנה, זה יופיע כאן.'));
+    return notice ? el('div', { class: 'stack' }, el('p', { class: `notice ${notice.ok ? 'ok' : 'err'}`, role: 'status' }, notice.message), list) : list;
+  };
   const content = renderShell({ name: me.full_name, role: me.can_drive ? 'הורה מסיע' : 'הורה', tone: me.can_drive ? 'sky' : 'aqua',
     title: 'התראות', me, nav: 'notifs', onFilter: () => { board.redraw(); draw(); } });
   let view;
   let current = params.get('tab') === 'talk' ? 'talk' : 'alerts';
   const draw = () => {
     view = tabs([
-      { id: 'alerts', label: 'התראות', badge: shown().length, render: alerts },
+      { id: 'alerts', label: 'התראות', badge: count(), render: alerts },
       { id: 'talk', label: 'לוח הודעות שיתופי', render: () => board.node },
     ], current, (id) => { current = id; });
     content.replaceChildren(view.node);
