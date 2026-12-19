@@ -12,3 +12,52 @@ export function el(tag, props = {}, ...children) {
 }
 
 export const chip = (ok, yes, no) => el('span', { class: `chip ${ok ? 'ok' : 'none'}` }, ok ? `✓ ${yes}` : `✕ ${no}`);
+
+const ICONS = {
+  home: ['M3 11.5 12 4l9 7.5', 'M5 10v10h5v-6h4v6h5V10'],
+  car: ['M5 16.5 6.6 11a2 2 0 0 1 1.9-1.4h7a2 2 0 0 1 1.9 1.4L19 16.5', 'M4 16.5h16V19H4z', 'M7 19v1.5', 'M17 19v1.5'],
+  bell: ['M6 17v-6a6 6 0 1 1 12 0v6l1.5 2h-15z', 'M10 21h4'],
+  plus: ['M12 5v14', 'M5 12h14'],
+  person: ['M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', 'M4 21a8 8 0 0 1 16 0'],
+  chevron: ['M6 9l6 6 6-6'],
+  close: ['M6 6l12 12', 'M18 6 6 18'],
+  back: ['M9 5l7 7-7 7'],
+};
+
+// Icons are drawn from path data, so no markup strings are parsed.
+export function icon(name, size = 24) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  for (const [key, value] of Object.entries({ viewBox: '0 0 24 24', width: size, height: size, fill: 'none', stroke: 'currentColor',
+    'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', class: `ic ic-${name}` })) svg.setAttribute(key, value);
+  for (const d of ICONS[name]) {
+    const path = document.createElementNS(ns, 'path');
+    path.setAttribute('d', d);
+    svg.append(path);
+  }
+  return svg;
+}
+
+// Tabs: [{ id, label, badge, render }]. render() returns the content of the tab.
+export function tabs(items, startId, onChange) {
+  const panel = el('div', { class: 'tab-panel', role: 'tabpanel' });
+  const bar = el('div', { class: 'tabs', role: 'tablist' });
+  const show = (id) => {
+    for (const button of bar.children) {
+      const on = button.dataset.id === id;
+      button.setAttribute('aria-selected', String(on));
+      button.tabIndex = on ? 0 : -1;
+    }
+    panel.replaceChildren(items.find((item) => item.id === id).render());
+    onChange?.(id);
+  };
+  for (const item of items) {
+    bar.append(el('button', { type: 'button', role: 'tab', class: 'tab', 'data-id': item.id, onclick: () => show(item.id) },
+      item.label, item.badge ? el('span', { class: 'badge' }, String(item.badge)) : null));
+  }
+  show(startId);
+  return { node: el('div', {}, bar, panel), show };
+}
+
+export const hebrewDay = (index) => ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'][index];
+export const shortDate = (iso) => iso.split('-').reverse().slice(0, 2).join('.');

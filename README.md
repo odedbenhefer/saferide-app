@@ -3,9 +3,9 @@
 הגרסה האמיתית (MVP): אתר ב-GitHub Pages, שתי פונקציות ב-Vercel ומסד נתונים ב-Supabase. נתוני דמה בלבד.
 מסמכי האפיון (MILESTONES, ARCHITECTURE) נמצאים מחוץ לריפו הזה.
 
-## מצב: M3 (פתיחת הסעה בשפה חופשית עם Gemini), ממתין לאישור
+## מצב: M4 (הורה מוצא הסעות מתאימות), ממתין לאישור
 
-המסכים: `index.html` (כניסה), `home.html` (פרופיל הורה), `new-ride.html` (פתיחת הסעה), `admin.html` (אימות הורים), `child.html`. העיצוב לפי design_system_v1020.
+המסכים: `index.html` (כניסה), `home.html` (בית: כרטיסי חוג), `my-ride.html` (ניהול הסעות), `notifs.html` (התראות), `profile.html` (פרופיל), `new-ride.html` (פתיחת הסעה), `admin.html` (אימות הורים), `child.html`. העיצוב לפי design_system_v1020.
 
 אתר: https://odedbenhefer.github.io/saferide-app/ · שרת: https://saferide-app-iota.vercel.app
 

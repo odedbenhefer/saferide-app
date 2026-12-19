@@ -157,11 +157,21 @@ function start(me, content, activities, areas) {
       child && line('מקום תפוס', child.name),
       line('מקומות פנויים', String(ride.seats_free)),
       el('a', { class: 'btn secondary block', href: 'new-ride.html' }, 'פתיחת הסעה נוספת'));
-    content.replaceChildren(card, el('a', { class: 'btn secondary block', href: 'home.html' }, 'חזרה לפרופיל'));
+    content.replaceChildren(card, el('a', { class: 'btn secondary block', href: 'home.html' }, 'חזרה לבית'));
     card.focus();
   }
 
-  content.append(askForm, rideForm, el('a', { class: 'btn secondary block', href: 'home.html' }, 'חזרה לפרופיל'));
+  content.append(askForm, rideForm, el('a', { class: 'btn secondary block', href: 'home.html' }, 'חזרה לבית'));
+
+  // opened from a card that has no ride yet: the activity and the date arrive filled in
+  const params = new URLSearchParams(location.search);
+  const wantedDate = params.get('date');
+  if (activities.some((a) => a.id === params.get('activity')) && /^\d{4}-\d{2}-\d{2}$/.test(wantedDate ?? '')) {
+    activity.value = params.get('activity');
+    date.value = wantedDate;
+    rideForm.hidden = false;
+    refresh();
+  }
 }
 
 try {
@@ -169,7 +179,7 @@ try {
   if (!me.can_drive) location.replace('home.html');
   else {
     const [activities, areas] = await Promise.all([load('data/activities.json'), load('data/areas.json')]);
-    const content = renderShell({ name: me.full_name, role: 'הורה מסיע', tone: 'sky', title: 'פתיחת הסעה' });
+    const content = renderShell({ name: me.full_name, role: 'הורה מסיע', tone: 'sky', title: 'פתיחת הסעה', me, nav: 'rides' });
     start(me, content, activities, areas);
   }
 } catch {

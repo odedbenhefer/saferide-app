@@ -22,6 +22,7 @@ async function currentUser() {
 }
 
 export async function signOut() {
+  sessionStorage.removeItem('saferide.child');
   await client.auth.signOut();
   await go('index.html');
 }

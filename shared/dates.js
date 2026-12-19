@@ -12,7 +12,7 @@ export function timeInJerusalem(now = new Date()) {
 }
 
 const asUtc = (date) => new Date(`${date}T00:00:00Z`);
-const addDays = (date, days) => new Date(asUtc(date).getTime() + days * 86400000).toISOString().slice(0, 10);
+export const addDays = (date, days) => new Date(asUtc(date).getTime() + days * 86400000).toISOString().slice(0, 10);
 
 // 0 = Sunday
 export const weekdayOf = (date) => asUtc(date).getUTCDay();
@@ -40,3 +40,11 @@ export function nextDateForDayMonth(day, month, time, now = new Date()) {
   }
   return null;
 }
+
+export const daysBetween = (from, to) => Math.round((asUtc(to) - asUtc(from)) / 86400000);
+
+// The Sunday that starts the Israeli week of this date.
+export const weekStart = (date) => addDays(date, -weekdayOf(date));
+
+// 0 for the current week (today until Saturday), 1 for the next one, and so on.
+export const weekIndex = (date, now = new Date()) => Math.floor(daysBetween(weekStart(todayInJerusalem(now)), date) / 7);
