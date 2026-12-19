@@ -5,6 +5,7 @@ import { loadLists } from '../lists.js';
 import { renderShell, showLoadError } from '../shell.js';
 import { el, tabs, hebrewDay, shortDate } from '../dom.js';
 import { fetchOpenRides, buildCards } from '../matching.js';
+import { fetchRequests, fetchOwnChildRides } from '../requests.js';
 import { renderCardList } from '../cards.js';
 import { distinctChildren, selectedChild, visibleEntries } from '../children.js';
 import { weekdayOf, weekIndex, weekStart, addDays, todayInJerusalem } from '../../shared/dates.js';
@@ -58,16 +59,18 @@ try {
   const me = await requireSession('parent');
   const lists = await loadLists();
   const start = new Date();
-  const [open, mine] = await Promise.all([
+  const [open, mine, requests, own] = await Promise.all([
     me.children.length ? fetchOpenRides(client, me, me.children, start) : [],
     me.can_drive ? fetchMyRides(me, start) : [],
+    fetchRequests(client, me.children),
+    fetchOwnChildRides(client, me, me.children, start),
   ]);
   let weeks = 8;
   let current = me.can_drive ? 'mine' : 'join';
 
   const draw = () => {
     const now = new Date();
-    const cards = buildCards({ children: visibleEntries(me.children), activities: lists.activities, rides: open, meId: me.id, weeks, now });
+    const cards = buildCards({ children: visibleEntries(me.children), activities: lists.activities, rides: open, requests, own, meId: me.id, weeks, now });
     const ctx = { lists, me, now, showChild: distinctChildren(me.children).length >= 2 && selectedChild() === 'all' };
     const view = tabs([
       { id: 'mine', label: 'הסעות שלי', render: () => myRidesView(mine, ctx, () => view.show('join')) },

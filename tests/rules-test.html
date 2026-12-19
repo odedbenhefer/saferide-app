@@ -1,0 +1,71 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>rules test</title>
+<!-- Open this page in a browser (no Node needed). Each line is PASS or FAIL. -->
+<pre id="out">running</pre>
+<script type="module">
+import { requestState, scheduleItem } from '../shared/rules.js';
+
+const out = [];
+const check = (name, ok, info) => out.push(`${ok ? 'PASS' : 'FAIL'} ${name}${ok ? '' : ' ' + JSON.stringify(info)}`);
+const now = new Date('2026-12-20T09:00:00Z'); // Sunday
+const activity = { id: 'basketball', name: 'כדורסל', weekday: 1, start_time: '17:00' };
+const driver = (name) => ({ full_name: name, photo_path: null });
+const ride = (id, direction, date, time, driverId, name, extra = {}) =>
+  ({ id, direction, activity_id: 'basketball', ride_date: date, ride_time: time, driver_id: driverId, status: 'open', driver_child_id: null, driver: driver(name), ...extra });
+const rides = {
+  o1: ride('o1', 'to', '2026-12-28', '16:30:00', 'dana', 'דנה'), b1: ride('b1', 'from', '2026-12-28', '18:30:00', 'sharon', 'שרון'),
+  o2: ride('o2', 'to', '2027-01-04', '16:30:00', 'sharon', 'שרון', { driver_child_id: 'kid' }), b2: ride('b2', 'from', '2027-01-04', '18:30:00', 'dana', 'דנה'),
+  oc: ride('oc', 'to', '2026-12-28', '16:30:00', 'dana', 'דנה', { status: 'cancelled' }),
+};
+const req = (out, back, status_out, status_back, extra = {}) => ({ id: 'q', child_id: 'kid', out_ride_id: out, back_ride_id: back, status_out, status_back, created_at: '2026-12-01T10:00:00Z', ...extra });
+const item = (requests, ownRides = []) => scheduleItem({ activity, childId: 'kid', requests, rides, ownRides, now });
+
+// request states
+check('both approved is settled', requestState(req('o1', 'b1', 'approved', 'approved')) === 'settled');
+check('both pending is pending', requestState(req('o1', 'b1', 'pending', 'pending')) === 'pending');
+check('out approved only is missing_back', requestState(req('o1', 'b1', 'approved', 'pending')) === 'missing_back');
+check('back approved only is missing_out', requestState(req('o1', 'b1', 'pending', 'approved')) === 'missing_out');
+check('rejected', requestState(req('o1', 'b1', 'rejected', 'rejected', { end_reason: 'out_rejected' })) === 'rejected');
+
+// the child's card, every reason
+let s = item([]);
+check('no request: not assigned, no_request, next activity date', !s.assigned && s.reason === 'no_request' && s.date === '2026-12-21', s);
+check('no request: both directions not covered', !s.directions.to.covered && !s.directions.from.covered, s);
+s = item([req('o1', 'b1', 'approved', 'approved')]);
+check('settled: assigned, no reason, both drivers shown', s.assigned && s.reason === null && s.directions.to.driver.full_name === 'דנה' && s.directions.from.driver.full_name === 'שרון' && s.directions.to.ride_time === '16:30', s);
+s = item([req('o1', 'b1', 'pending', 'pending')]);
+check('pending: reason pending, both marked pending', s.reason === 'pending' && s.directions.to.pending && s.directions.from.pending && !s.assigned, s);
+s = item([req('o1', 'b1', 'pending', 'approved')]);
+check('missing_out: back covered, out pending', s.reason === 'missing_out' && s.directions.from.covered && !s.directions.to.covered && s.directions.to.pending, s);
+s = item([req('o1', 'b1', 'approved', 'pending')]);
+check('missing_back: out covered, back pending', s.reason === 'missing_back' && s.directions.to.covered && !s.directions.from.covered, s);
+s = item([req('o1', 'b1', 'rejected', 'rejected', { end_reason: 'out_rejected' })]);
+check('rejected: reason rejected, nothing covered', s.reason === 'rejected' && !s.assigned && !s.directions.to.covered && !s.directions.from.covered, s);
+
+// a cancelled ride never covers
+s = item([req('oc', 'b1', 'approved', 'approved')]);
+check('cancelled outbound ride: not assigned, missing_out', !s.assigned && s.reason === 'missing_out' && !s.directions.to.covered, s);
+
+// the date comes from the earliest relevant request; a request on a past date is ignored
+s = item([req('o2', 'b2', 'approved', 'approved'), req('o1', 'b1', 'pending', 'pending')]);
+check('earliest request wins', s.date === '2026-12-28' && s.reason === 'pending', s);
+const past = { ...rides, op: ride('op', 'to', '2026-12-14', '16:30:00', 'dana', 'דנה'), bp: ride('bp', 'from', '2026-12-14', '18:30:00', 'sharon', 'שרון') };
+s = scheduleItem({ activity, childId: 'kid', requests: [req('op', 'bp', 'approved', 'approved')], rides: past, ownRides: [], now });
+check('past request ignored: no_request', s.reason === 'no_request' && s.date === '2026-12-21', s);
+s = item([req('o1', 'b1', 'rejected', 'rejected', { end_reason: 'out_rejected', created_at: '2026-12-02T10:00:00Z' }), req('o1', 'b2', 'pending', 'pending', { created_at: '2026-12-03T10:00:00Z' })]);
+check('same date: a request that is not rejected wins over a rejected one', s.reason === 'pending', s);
+
+// the driver's child (feature 32)
+const mineOut = ride('m1', 'to', '2027-01-04', '16:30:00', 'sharon', 'שרון', { driver_child_id: 'kid' });
+s = item([], [mineOut]);
+check('own outbound ride: out covered by the parent, back missing, reason no_request', s.directions.to.covered && s.directions.to.by_parent && !s.directions.from.covered && s.reason === 'no_request' && s.date === '2027-01-04', s);
+s = item([req('o2', 'b2', 'approved', 'pending')], [rides.o2]);
+check('driver child with pending return: missing_back, own outbound shown as the parent', s.reason === 'missing_back' && s.directions.to.by_parent, s);
+s = item([req('o2', 'b2', 'approved', 'approved')], [rides.o2]);
+check('driver child, return approved: assigned', s.assigned && s.directions.from.driver.full_name === 'דנה', s);
+s = item([req('o2', 'b2', 'rejected', 'rejected', { end_reason: 'back_rejected' })], [rides.o2]);
+check('driver child, return rejected: own direction stays covered, not assigned, reason rejected', s.directions.to.covered && !s.directions.from.covered && s.reason === 'rejected', s);
+
+document.getElementById('out').textContent = out.join('\n');
+</script>

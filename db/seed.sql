@@ -84,6 +84,17 @@ begin
     (michal, 'noam_basketball', r3, r4, 'rejected', 'rejected', 'out_rejected'),
     (michal, 'noam_judo',       r5, r6, 'pending',  'pending',  null),
     (sharon, 'gal_basketball',  r3, r4, 'approved', 'pending',  null);
+  -- M5: Tamar (judo, ramat_gan): a rejected request on the first date, and on the next one the return ride is approved while the outbound ride is still pending
+  insert into public.rides (id, direction, activity_id, ride_date, ride_time, driver_id, area_id, driver_child_id, seats_total, seats_free, status) values
+    ('a0000000-0000-0000-0000-000000000016', 'from', 'judo', judo1,     '17:45', sharon, 'ramat_gan', null, 3, 3, 'open'),
+    ('a0000000-0000-0000-0000-000000000017', 'to',   'judo', judo1 + 7, '16:00', dana,   'ramat_gan', null, 3, 3, 'open'),
+    ('a0000000-0000-0000-0000-000000000018', 'from', 'judo', judo1 + 7, '17:45', sharon, 'ramat_gan', null, 3, 2, 'open');
+  insert into public.join_requests (parent_id, child_id, out_ride_id, back_ride_id, status_out, status_back, end_reason) values
+    (michal, 'tamar_judo', 'a0000000-0000-0000-0000-000000000015', 'a0000000-0000-0000-0000-000000000016', 'rejected', 'rejected', 'out_rejected'),
+    (michal, 'tamar_judo', 'a0000000-0000-0000-0000-000000000017', 'a0000000-0000-0000-0000-000000000018', 'pending', 'approved', null);
+  -- demo photos (assets/avatars/<name>.svg)
+  update public.parents set photo_path = 'assets/avatars/' || split_part((select email from auth.users u where u.id = parents.id), '@', 1) || '.svg' where role = 'parent';
+
   -- the shared message board (needs db/talk.sql)
   insert into public.talk_messages (author_id, activity_id, child_id, body, created_at) values
     (admin_id, 'basketball', null, 'שימו לב: האימון ביום שני מתחיל בחצי שעה מאוחר יותר.', now() - interval '3 hours'),

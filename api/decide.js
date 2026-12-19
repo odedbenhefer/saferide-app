@@ -1,13 +1,65 @@
-// M1: proves that the function reaches Supabase with the secret key. Returns counts only, never row data.
-// Replaced by approve / reject in M6.
-import { send, withCors } from '../lib/http.js';
+// api/decide. M5: my_schedule (a child reads their own schedule, read only). Approve and reject come in M6.
+import { send, fail, withCors } from '../lib/http.js';
+import { userFromRequest } from '../lib/auth.js';
 import { rest } from '../lib/rest.js';
+import { scheduleItem } from '../shared/rules.js';
+import activities from '../data/activities.json' with { type: 'json' };
 
-const NOBODY = '00000000-0000-0000-0000-000000000000';
+const ID = /^[A-Za-z0-9_-]+$/;
+const RIDE_COLUMNS = 'id,direction,activity_id,ride_date,ride_time,driver_id,status,driver_child_id';
+
+function actionFrom(req) {
+  try {
+    const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
+    return typeof body?.action === 'string' ? body.action : '';
+  } catch {
+    return '';
+  }
+}
+
+// The caller's role is read with the secret key from the parents row, not from claims in the token.
+async function mySchedule(res, user) {
+  const [me] = await rest(`parents?id=eq.${user.id}&select=role,child_refs`);
+  if (me?.role !== 'child') return fail(res, 403, 'forbidden', 'המסך הזה מיועד לחשבון ילד.');
+  const refs = Array.isArray(me.child_refs) ? me.child_refs.filter((id) => typeof id === 'string' && ID.test(id)) : [];
+  if (!refs.length) return fail(res, 400, 'bad_input', 'החשבון עדיין לא מוכן. פנו להורה.');
+
+  // the activity of each child id comes from the parents who hold it (both parents hold the same copy)
+  const parents = await rest('parents?role=eq.parent&select=id,children');
+  const entries = new Map();
+  for (const parent of parents) for (const child of parent.children ?? []) if (refs.includes(child.id)) entries.set(child.id, child);
+  if (!entries.size) return fail(res, 400, 'bad_input', 'החשבון עדיין לא מוכן. פנו להורה.');
+
+  const list = [...entries.keys()].join(',');
+  const [requests, ownRides] = await Promise.all([
+    rest(`join_requests?child_id=in.(${list})&select=id,child_id,out_ride_id,back_ride_id,status_out,status_back,end_reason,created_at`),
+    rest(`rides?driver_child_id=in.(${list})&select=${RIDE_COLUMNS}`),
+  ]);
+  const ids = [...new Set(requests.flatMap((r) => [r.out_ride_id, r.back_ride_id]))];
+  const asked = ids.length ? await rest(`rides?id=in.(${ids.join(',')})&select=${RIDE_COLUMNS}`) : [];
+  const all = new Map([...asked, ...ownRides].map((ride) => [ride.id, ride]));
+  const driverIds = [...new Set([...all.values()].map((ride) => ride.driver_id))];
+  const drivers = driverIds.length ? await rest(`parents?id=in.(${driverIds.join(',')})&select=id,full_name,photo_path`) : [];
+  const byDriver = new Map(drivers.map((d) => [d.id, { full_name: d.full_name, photo_path: d.photo_path }]));
+  for (const ride of all.values()) ride.driver = byDriver.get(ride.driver_id) ?? null;
+  const rides = Object.fromEntries(all);
+
+  const schedule = [...entries.values()].map((child) => {
+    const activity = activities.find((a) => a.id === child.activity_id);
+    if (!activity) return null;
+    return scheduleItem({
+      activity, childId: child.id, rides,
+      requests: requests.filter((r) => r.child_id === child.id),
+      ownRides: ownRides.filter((r) => r.driver_child_id === child.id).map((r) => rides[r.id]),
+    });
+  }).filter(Boolean).sort((a, b) => a.date.localeCompare(b.date) || a.activity.name.localeCompare(b.activity.name, 'he'));
+  send(res, 200, { ok: true, schedule });
+}
 
 export default withCors(async (req, res) => {
-  const rows = await rest('parents?select=id&limit=1');
-  // a conditional update whose condition does not hold must return an empty list, not an error
-  const none = await rest(`rides?id=eq.${NOBODY}&seats_free=gt.0`, { method: 'PATCH', body: { seats_free: 0 } });
-  send(res, 200, { ok: true, testRowRead: rows.length === 1, conditionalUpdateEmpty: none.length === 0 });
+  const user = await userFromRequest(req);
+  if (!user) return fail(res, 401, 'unauthorized', 'צריך להיכנס מחדש.');
+  const action = actionFrom(req);
+  if (action === 'my_schedule') return mySchedule(res, user);
+  fail(res, 400, 'bad_input', 'הפעולה אינה נתמכת.');
 });

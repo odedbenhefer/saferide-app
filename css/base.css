@@ -146,3 +146,26 @@ h2.done { font: 800 19px/24px var(--display); }
 .ridi-say::before { content: ""; position: absolute; left: -5px; bottom: 10px; width: 12px; height: 12px; background: var(--card); transform: rotate(45deg); border-radius: 0 0 0 3px; }
 @media (prefers-reduced-motion: no-preference) { .ridi .ridi-face { transform-origin: 50% 100%; animation: ridi-wiggle 2.4s ease-in-out infinite; } }
 @keyframes ridi-wiggle { 0%, 40%, 100% { transform: rotate(0); } 10% { transform: rotate(-8deg); } 20% { transform: rotate(7deg); } 30% { transform: rotate(-4deg); } }
+
+/* M5: status chips, photos, request screen, child cards */
+.chip.wait { background: #FFF1CC; color: #7A5200; }
+.chip.no { background: #FDE3E8; color: var(--no-fg); }
+.chip.lg { min-height: 36px; padding: 0 14px; font: 700 15px/20px var(--sans); }
+.av-img { width: 48px; height: 48px; flex: none; border-radius: var(--r-full); object-fit: cover; }
+.dirbox { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); border: 1.5px solid var(--line); border-radius: var(--r-md); }
+.dirbox .dir-hd { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); font: 700 14px/20px var(--display); color: var(--action-text); }
+.pick { display: flex; align-items: center; gap: var(--space-3); width: 100%; padding: var(--space-3); border: 1.5px solid var(--line); border-radius: var(--r-md); background: var(--card); text-align: start; cursor: pointer; font: inherit; color: inherit; }
+.pick:has(:checked) { border-color: var(--action); box-shadow: 0 0 0 2px var(--action); background: #EEF1FF; }
+.pick input[type="radio"] { width: 24px; height: 24px; flex: none; accent-color: var(--action); }
+.pick .name { font: 700 16px/22px var(--sans); }
+fieldset.dirbox { margin: 0; min-width: 0; }
+fieldset.dirbox legend { padding: 0 6px; }
+.pick.fixed { cursor: default; background: var(--ground); }
+.chips { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.help { color: var(--none-fg); }
+.sub-state { font: 700 15px/22px var(--display); }
+.ride-row { flex-wrap: wrap; row-gap: var(--space-2); }
+.ride-row .av, .ride-row .av-img { width: 40px; height: 40px; }
+.ride-row .dir { width: 36px; }
+.ride-row .rr-main { min-width: 120px; }
+.ride-row .chip { margin-inline-start: auto; }

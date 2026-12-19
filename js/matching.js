@@ -1,9 +1,10 @@
 // Which open rides fit a parent's children, decided in code (no AI). ARCHITECTURE 5.5.
 import { todayInJerusalem, weekdayOf, isPast, addDays, weekIndex } from '../shared/dates.js';
+import { requestState, isRejected, REQUEST_TEXT } from '../shared/rules.js';
 
 // Columns are listed one by one: select * on parents fails because phone is not readable.
 export const RIDE_COLUMNS = 'id,direction,activity_id,ride_date,ride_time,driver_id,area_id,seats_free,status,'
-  + 'driver:parents!driver_id(id,full_name,license_status,insurance_status,background_status)';
+  + 'driver:parents!driver_id(id,full_name,photo_path,license_status,insurance_status,background_status)';
 
 // One query per activity and area of the children. The code below checks every rule again.
 export async function fetchOpenRides(client, me, children, now = new Date()) {
@@ -39,9 +40,18 @@ export function activityDates(activity, weeks, now = new Date()) {
   return dates;
 }
 
+// The request of this child for this activity and date: one that is not rejected, else the newest rejected one.
+export function requestFor(requests, child, activity, date) {
+  const mine = requests.filter((r) => r.child_id === child.id && r.out?.activity_id === activity.id && r.out.ride_date === date)
+    .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+  return mine.find((r) => !isRejected(r)) ?? mine[0] ?? null;
+}
+
 // A card per child, activity and date, with the fitting rides of each direction.
-// state "join": at least one ride fits. state "none": no ride yet.
-export function buildCards({ children, activities, rides, meId, weeks, now = new Date() }) {
+// state: "settled", "pending", "missing_out", "missing_back" or "rejected" when a request exists (M5);
+// otherwise "join" (at least one ride fits, or the child is already in the parent's own ride) or "none".
+// own: the parent's own rides in which one of the children holds the driver's seat.
+export function buildCards({ children, activities, rides, meId, weeks, now = new Date(), requests = [], own = [] }) {
   const cards = [];
   children.forEach((child, order) => {
     const activity = activities.find((a) => a.id === child.activity_id);
@@ -51,7 +61,11 @@ export function buildCards({ children, activities, rides, meId, weeks, now = new
         .sort((a, b) => a.ride_time.localeCompare(b.ride_time));
       const to = fitting.filter((r) => r.direction === 'to');
       const from = fitting.filter((r) => r.direction === 'from');
-      cards.push({ key: `${child.id}|${date}`, child, activity, date, order, to, from, state: to.length + from.length ? 'join' : 'none' });
+      const mine = { to: own.find((r) => r.driver_child_id === child.id && r.ride_date === date && r.direction === 'to') ?? null,
+        from: own.find((r) => r.driver_child_id === child.id && r.ride_date === date && r.direction === 'from') ?? null };
+      const request = requestFor(requests, child, activity, date);
+      const open = to.length + from.length + (mine.to ? 1 : 0) + (mine.from ? 1 : 0) > 0;
+      cards.push({ key: `${child.id}|${date}`, child, activity, date, order, to, from, mine, request, state: request ? requestState(request) : open ? 'join' : 'none' });
     }
   });
   return cards.sort((a, b) => a.date.localeCompare(b.date) || a.activity.start_time.localeCompare(b.activity.start_time) || a.order - b.order);
@@ -69,6 +83,7 @@ export function groupByWeek(cards, now = new Date()) {
 }
 
 export function summary(card) {
+  if (REQUEST_TEXT[card.state]) return REQUEST_TEXT[card.state];
   if (card.state === 'none') return 'אין עדיין הסעות';
   if (card.to.length && card.from.length) return 'יש הסעות להצטרפות';
   return card.to.length ? 'יש הסעת הלוך בלבד' : 'יש הסעת חזור בלבד';
@@ -76,3 +91,14 @@ export function summary(card) {
 
 export const isVerified = (driver) => Boolean(driver)
   && driver.license_status === 'verified' && driver.insurance_status === 'verified' && driver.background_status === 'verified';
+
+// Whether the child can ask to join: both directions need a ride, the parent's own ride counting for one of them.
+export function requestAvailability(card) {
+  const outOk = card.to.length > 0 || Boolean(card.mine.to);
+  const backOk = card.from.length > 0 || Boolean(card.mine.from);
+  if (card.mine.to && card.mine.from) return { ok: false, why: 'הילד כבר בשתי ההסעות שלך.' };
+  if (!outOk && !backOk) return { ok: false, why: 'אין עדיין הסעות.' };
+  if (!outOk) return { ok: false, why: 'אין עדיין הסעת הלוך.' };
+  if (!backOk) return { ok: false, why: 'אין עדיין הסעת חזור.' };
+  return { ok: true, why: '' };
+}

@@ -85,3 +85,13 @@ export function ridi(size = 36) {
   }
   return svg;
 }
+
+// A person's round photo, or the first letter when there is no photo or it does not load.
+export function avatar(person, tone = 'aqua') {
+  const name = person?.full_name ?? '';
+  const letter = el('span', { class: `av ${tone}`, 'aria-hidden': 'true' }, name.charAt(0) || '?');
+  if (!person?.photo_path) return letter;
+  const photo = el('img', { class: 'av-img', src: person.photo_path, alt: name, width: '48', height: '48' });
+  photo.addEventListener('error', () => photo.replaceWith(letter));
+  return photo;
+}

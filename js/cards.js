@@ -1,7 +1,8 @@
 // The activity cards of a parent's screens: a card per child, activity and date,
-// with the fitting ride of each direction (ARCHITECTURE 5.5).
-import { el, icon, hebrewDay, shortDate } from './dom.js';
-import { summary, isVerified, groupByWeek } from './matching.js';
+// with the fitting ride of each direction, or the state of the request (ARCHITECTURE 5.5).
+import { el, icon, avatar, hebrewDay, shortDate } from './dom.js';
+import { summary, isVerified, groupByWeek, requestAvailability } from './matching.js';
+import { REQUEST_TEXT } from '../shared/rules.js';
 import { weekdayOf, weekStart, addDays, todayInJerusalem } from '../shared/dates.js';
 
 const opened = new Map(); // card key -> open? Kept in memory only, so a reload returns to the default.
@@ -9,11 +10,34 @@ const TONES = { basketball: 'sky', judo: 'aqua', art: 'blush' };
 
 const seatsText = (n) => (n === 1 ? 'מקום פנוי אחד' : `${n} מקומות פנויים`);
 
-function rideRow(label, rides, areaName, missing) {
+export const STATUS_CHIP = {
+  pending: ['wait', '◷ ממתינה'],
+  approved: ['ok', '✓ אושרה'],
+  rejected: ['no', '✕ נדחתה'],
+};
+
+// One direction of a request: the ride, the driver, and the status of that direction.
+export function requestRow(label, ride, status, parentId, areaName) {
+  const own = ride.driver_id === parentId;
+  const [tone, text] = own ? ['ok', '✓ הילד בהסעה שלך'] : STATUS_CHIP[status];
+  return el('div', { class: 'ride-row' }, el('span', { class: 'dir' }, label), avatar(ride.driver, 'sky'),
+    el('div', { class: 'rr-main' }, el('div', { class: 'name' }, ride.driver?.full_name ?? 'מסיע'),
+      el('div', { class: 'bsm mut' }, `${ride.ride_time.slice(0, 5)} · ${areaName[ride.area_id] ?? ride.area_id}`)),
+    el('span', { class: `chip ${tone}` }, text));
+}
+
+function rideRow(label, rides, areaName, missing, mine) {
+  if (mine) {
+    return el('div', { class: 'ride-row' }, el('span', { class: 'dir' }, label),
+      el('div', { class: 'rr-main' }, el('div', { class: 'name' }, 'הילד כבר בהסעה שלך'),
+        el('div', { class: 'bsm mut' }, `${mine.ride_time.slice(0, 5)} · ${areaName[mine.area_id] ?? mine.area_id}`)),
+      el('span', { class: 'chip ok' }, '✓ מסודר'));
+  }
   if (!rides.length) return el('div', { class: 'ride-row empty' }, el('span', { class: 'dir' }, label), el('span', { class: 'mut' }, missing));
   const [first, ...others] = rides;
   return el('div', { class: 'ride-row' },
     el('span', { class: 'dir' }, label),
+    avatar(first.driver, 'sky'),
     el('div', { class: 'rr-main' },
       el('div', { class: 'name' }, first.driver?.full_name ?? 'מסיע'),
       el('div', { class: 'bsm mut' }, `${first.ride_time.slice(0, 5)} · ${areaName[first.area_id] ?? first.area_id} · ${seatsText(first.seats_free)}`),
@@ -28,7 +52,7 @@ export function renderCard(card, { lists, me, showChild, openByDefault }) {
   const summaryLine = el('span', { class: 'bsm mut' }, summary(card));
   const body = el('div', { class: 'act-body', id: bodyId });
   const chevron = icon('chevron', 22);
-  const head = el('button', { type: 'button', class: 'act-hd', 'aria-controls': bodyId }, 
+  const head = el('button', { type: 'button', class: 'act-hd', 'aria-controls': bodyId },
     el('span', { class: `av ${TONES[card.activity.id] ?? 'lilac'}`, 'aria-hidden': 'true' }, card.activity.name.charAt(0)),
     el('span', { class: 'act-ttl' },
       el('span', { class: 't3' }, card.activity.name),
@@ -38,18 +62,33 @@ export function renderCard(card, { lists, me, showChild, openByDefault }) {
   const apply = () => {
     const open = isOpen();
     head.setAttribute('aria-expanded', String(open));
-    head.setAttribute('aria-label', `${card.activity.name}, ${day}, ${open ? 'פתוח. לחצו לקיפול.' : 'מקופל. לחצו לפתיחה.'}`);
+    head.setAttribute('aria-label', `${card.activity.name}, ${day}, ${summary(card)}, ${open ? 'פתוח. לחצו לקיפול.' : 'מקופל. לחצו לפתיחה.'}`);
     body.hidden = !open;
     summaryLine.hidden = open;
     chevron.classList.toggle('up', open);
   };
   head.addEventListener('click', () => { opened.set(card.key, !isOpen()); apply(); });
 
-  if (card.state === 'join') {
+  const { request } = card;
+  if (request) {
     body.append(
-      el('p', { class: 'why bsm' }, `מתאים ל${card.child.name}: חוג ${card.activity.name}, אזור ${lists.areaName[card.child.area_id]}, יום ${hebrewDay(weekdayOf(card.date))}.`),
-      rideRow('הלוך', card.to, lists.areaName, 'אין עדיין הסעת הלוך'),
-      rideRow('חזור', card.from, lists.areaName, 'אין עדיין הסעת חזור'));
+      el('p', { class: 'sub-state' }, REQUEST_TEXT[card.state]),
+      requestRow('הלוך', request.out, request.status_out, request.parent_id, lists.areaName),
+      requestRow('חזור', request.back, request.status_back, request.parent_id, lists.areaName));
+  }
+  if (request && card.state !== 'rejected') {
+    // the request is shown above, there is nothing more to ask for
+  } else if (card.state === 'join' || card.state === 'rejected' || card.mine.to || card.mine.from) {
+    const can = requestAvailability(card);
+    body.append(
+      request ? el('p', { class: 'bsm mut' }, 'אפשר לבחור הסעות אחרות ולשלוח בקשה חדשה.')
+        : el('p', { class: 'why bsm' }, `מתאים ל${card.child.name}: חוג ${card.activity.name}, אזור ${lists.areaName[card.child.area_id]}, יום ${hebrewDay(weekdayOf(card.date))}.`),
+      rideRow('הלוך', card.to, lists.areaName, 'אין עדיין הסעת הלוך', card.mine.to),
+      rideRow('חזור', card.from, lists.areaName, 'אין עדיין הסעת חזור', card.mine.from),
+      can.ok
+        ? el('a', { class: 'btn primary block', href: `request.html?child=${encodeURIComponent(card.child.id)}&date=${card.date}` }, 'בקשת הצטרפות')
+        : el('div', {}, el('button', { type: 'button', class: 'btn block', disabled: true }, 'בקשת הצטרפות'),
+          el('p', { class: 'bsm help', role: 'status' }, can.why)));
   } else {
     const prefill = `new-ride.html?activity=${encodeURIComponent(card.activity.id)}&date=${card.date}`;
     body.append(
