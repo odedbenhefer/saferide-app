@@ -14,5 +14,6 @@ export const clearSelectedChild = () => sessionStorage.removeItem(KEY);
 // The entries the screens work on: all children, or the one chosen in the filter.
 export function visibleEntries(children) {
   const chosen = selectedChild();
-  return chosen === 'all' ? children : children.filter((child) => child.name === chosen);
+  const picked = children.filter((child) => child.name === chosen);
+  return picked.length ? picked : children; // a leftover choice that is not this user's child shows everything
 }

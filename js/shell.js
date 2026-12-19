@@ -1,5 +1,5 @@
 // The frame of a signed-in screen: the header shows the user, the sheet shows the screen title.
-import { el, icon } from './dom.js';
+import { el, icon, ridi } from './dom.js';
 import { signOut } from './auth.js';
 import { mountNav } from './nav.js';
 import { distinctChildren, selectedChild, setSelectedChild } from './children.js';
@@ -22,11 +22,12 @@ export function renderShell({ name, role, tone, title, subtitle, wide, me, nav, 
       el('header', { class: 'hd' },
         el('div', { class: 'hd-top' },
           el('span', { class: 'logo', dir: 'ltr' }, el('span', { class: 'safe' }, 'Safe'), el('span', { class: 'ride' }, 'Ride')),
-          nav ? el('a', { class: 'prof-btn', href: 'profile.html', 'aria-label': 'הפרופיל שלי' }, icon('person')) : null),
+          nav ? el('a', { class: 'prof-btn', href: me?.role === 'admin' ? 'admin-profile.html' : 'profile.html', 'aria-label': 'הפרופיל שלי' }, icon('person')) : null),
         el('div', { class: 'who' },
           el('span', { class: `av ${tone}`, 'aria-hidden': 'true' }, name.charAt(0)),
           el('div', {}, el('div', { class: 'kick' }, role), el('div', { class: 't2' }, name))),
-        filter),
+        filter,
+        nav && me ? ridiRow(me) : null),
       el('main', { class: 'sheet' },
         back ? el('a', { class: 'back', href: back.href }, icon('back', 20), back.label) : null,
         el('div', { class: 'pgttl' }, el('h1', { class: 't2' }, title), subtitle && el('p', { class: 'bsm mut' }, subtitle)),
@@ -40,4 +41,13 @@ export function renderShell({ name, role, tone, title, subtitle, wide, me, nav, 
 export function showLoadError() {
   document.body.replaceChildren(el('div', { class: 'app' }, el('main', { class: 'sheet', style: 'margin-top:0' },
     el('p', { class: 'err', role: 'alert' }, 'לא הצלחנו לטעון את המסך. בדקו את החיבור ורעננו.'))));
+}
+
+// Ridi's small intro bubble under the user in the header. A driving parent gets to the ride form, where Ridi fills it in.
+function ridiRow(me) {
+  const face = el('span', { class: 'ridi' }, ridi(34));
+  const say = el('span', { class: 'ridi-say' }, el('b', {}, 'אני רידי,'), el('br'), 'סוכן ה-AI החכם שלך');
+  return me.can_drive
+    ? el('a', { class: 'ridi-row', href: 'new-ride.html', 'aria-label': 'רידי, סוכן ה-AI. פתיחת הסעה בעזרת רידי' }, say, face)
+    : el('div', { class: 'ridi-row' }, say, face);
 }

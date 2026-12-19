@@ -19,7 +19,7 @@
 
 1. בדשבורד של Supabase, ב-Authentication, מכבים את "Allow new users to sign up".
 2. יוצרים ידנית שבעה משתמשים עם "Auto Confirm User": `admin@example.com`, `dana@example.com`, `sharon@example.com`, `michal@example.com`, `avi@example.com`, `noam@example.com`, `gal@example.com`. הסיסמאות לא נשמרות בריפו.
-3. מריצים את `db/policies.sql`, אחריו `db/child-role.sql` ואז `db/seed.sql`.
+3. מריצים את `db/policies.sql`, אחריו `db/child-role.sql`, `db/talk.sql` (טבלת לוח ההודעות) ואז `db/seed.sql`.
 4. בדיקת חשבון ילד (Node.js 24): `node scripts/test-child-access.mjs`, עם `CHILD_EMAIL` ו-`CHILD_PASSWORD` במשתני הסביבה.
 
 ## גופן

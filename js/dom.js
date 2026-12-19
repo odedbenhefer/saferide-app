@@ -22,6 +22,9 @@ const ICONS = {
   chevron: ['M6 9l6 6 6-6'],
   close: ['M6 6l12 12', 'M18 6 6 18'],
   back: ['M9 5l7 7-7 7'],
+  chat: ['M4 5h16v11H9l-5 4z'],
+  send: ['M4 12 20 4l-4 16-4-7z'],
+  overview: ['M4 4h7v7H4z', 'M13 4h7v7h-7z', 'M4 13h7v7H4z', 'M13 13h7v7h-7z'],
 };
 
 // Icons are drawn from path data, so no markup strings are parsed.
@@ -61,3 +64,24 @@ export function tabs(items, startId, onChange) {
 
 export const hebrewDay = (index) => ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'][index];
 export const shortDate = (iso) => iso.split('-').reverse().slice(0, 2).join('.');
+
+// Ridi, the assistant's face, drawn from shapes (no markup strings).
+export function ridi(size = 36) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  for (const [key, value] of Object.entries({ viewBox: '4 9 56 56', width: size, height: size, 'aria-hidden': 'true', class: 'ridi-face' })) svg.setAttribute(key, value);
+  const shape = (tag, attrs) => {
+    const node = document.createElementNS(ns, tag);
+    for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+    svg.append(node);
+  };
+  shape('path', { d: 'M10 40c0-12 9-24 22-24s22 12 22 24v6a4 4 0 0 1-4 4H14a4 4 0 0 1-4-4z', fill: '#FF7A9A' });
+  shape('circle', { cx: 32, cy: 34, r: 10, fill: '#fff' });
+  shape('circle', { cx: 33, cy: 35, r: 5.5, fill: '#1E2340' });
+  shape('circle', { cx: 35, cy: 33, r: 1.8, fill: '#fff' });
+  for (const cx of [19, 45]) {
+    shape('circle', { cx, cy: 50, r: 5, fill: '#1E2340' });
+    shape('circle', { cx, cy: 50, r: 2, fill: '#E3E7F2' });
+  }
+  return svg;
+}

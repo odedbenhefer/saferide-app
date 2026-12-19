@@ -1,74 +1,36 @@
-// The activity manager sets who may drive and the manual verification statuses.
+// The manager's overview: what needs attention and the counts. Each strip opens its list.
 import { client } from '../supabase.js';
 import { requireSession, PARENT_COLUMNS } from '../auth.js';
 import { loadLists } from '../lists.js';
 import { renderShell, showLoadError } from '../shell.js';
-import { el } from '../dom.js';
+import { el, icon } from '../dom.js';
 import { todayInJerusalem } from '../../shared/dates.js';
 
-const hebrewDate = (iso) => (iso ? `אימות אחרון: ${iso.split('-').reverse().join('.')}` : 'עוד לא אומת');
-const status = (checked) => (checked ? 'verified' : 'not_verified');
-
-function parentRow(parent) {
-  const box = (name, label, checked, disabled) => el('label', { class: 'check' },
-    el('input', { type: 'checkbox', name, checked, disabled }), label);
-  const hasChild = parent.children.length > 0;
-  const date = el('div', { class: 'cap mut' }, hebrewDate(parent.verified_at));
-  const note = el('span', { role: 'status' });
-  const save = el('button', { type: 'submit', class: 'btn primary sm' }, 'שמירה');
-  const form = el('form', { class: 'card prow', 'aria-label': parent.full_name },
-    el('div', { class: 'row' },
-      el('span', { class: 'av aqua', 'aria-hidden': 'true' }, parent.full_name.charAt(0)),
-      el('div', {},
-        el('div', { class: 't3' }, parent.full_name),
-        el('div', { class: 'bsm mut' }, [...new Set(parent.children.map((c) => c.name))].join(', ') || 'אין ילד משויך'),
-        date)),
-    el('div', { class: 'checks' },
-      // every driving parent has a child in the activity, so the box is closed without one
-      box('can_drive', 'מורשה להסיע', parent.can_drive, !hasChild && !parent.can_drive),
-      box('license', 'רישיון נהיגה', parent.license_status === 'verified'),
-      box('insurance', 'ביטוח', parent.insurance_status === 'verified'),
-      box('background', 'בדיקת רקע', parent.background_status === 'verified')),
-    el('div', { class: 'save' }, note, save));
-
-  form.addEventListener('change', () => { note.textContent = ''; });
-  form.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    const fields = form.elements;
-    const today = todayInJerusalem();
-    save.disabled = true;
-    note.className = '';
-    note.textContent = 'שומרים…';
-    let saved = false;
-    try {
-      const { data, error } = await client.from('parents').update({
-        can_drive: fields.can_drive.checked,
-        license_status: status(fields.license.checked),
-        insurance_status: status(fields.insurance.checked),
-        background_status: status(fields.background.checked),
-        verified_at: today,
-      }).eq('id', parent.id).select('id');
-      saved = !error && data.length === 1;
-    } catch { /* reported below */ }
-    save.disabled = false;
-    note.className = saved ? 'done' : 'err';
-    note.textContent = saved ? '✓ נשמר' : 'השמירה לא הצליחה';
-    if (saved) date.textContent = hebrewDate(today);
-  });
-  return form;
+function strip(label, count, href, urgent) {
+  const body = [el('span', { class: 'strip-n' }, String(count)), el('span', { class: 'strip-l' }, label)];
+  return href ? el('a', { class: `strip${urgent ? ' urgent' : ''}`, href }, ...body, el('span', { class: 'chev' }, icon('back', 20)))
+    : el('div', { class: 'strip' }, ...body);
 }
 
 try {
   const me = await requireSession('admin');
   const lists = await loadLists();
-  const { data, error } = await client.from('parents').select(PARENT_COLUMNS)
-    .eq('role', 'parent').eq('activity_id', me.activity_id).order('full_name');
-  if (error) throw error;
-  const content = renderShell({
-    name: me.full_name, role: 'מנהל החוג', tone: 'lilac', title: 'אימות הורים', wide: true,
-    subtitle: `חוג ${lists.activityName[me.activity_id] ?? me.activity_id} · ${data.length} הורים`,
-  });
-  content.append(...(data.length ? data.map(parentRow) : [el('p', { class: 'mut' }, 'אין עדיין הורים בחוג')]));
+  const [parents, rides] = await Promise.all([
+    client.from('parents').select(PARENT_COLUMNS).eq('role', 'parent').eq('activity_id', me.activity_id),
+    client.from('rides').select('id').eq('activity_id', me.activity_id).gte('ride_date', todayInJerusalem()).in('status', ['open', 'full']),
+  ]);
+  if (parents.error || rides.error) throw parents.error ?? rides.error;
+  const waiting = parents.data.filter((p) => p.verified_at === null).length;
+  const childCount = new Set(parents.data.flatMap((p) => p.children.map((c) => c.id))).size;
+  const content = renderShell({ name: me.full_name, role: 'מנהל החוג', tone: 'lilac', title: 'סקירה', me, nav: 'overview',
+    subtitle: `חוג ${lists.activityName[me.activity_id] ?? me.activity_id}` });
+  content.append(
+    waiting ? el('a', { class: 'strip urgent', href: 'admin-parents.html?tab=waiting' },
+      el('span', { class: 'strip-n' }, String(waiting)), el('span', { class: 'strip-l' }, 'הורים ממתינים לאימות'),
+      el('span', { class: 'chev' }, icon('back', 20))) : el('p', { class: 'chip ok' }, '✓ אין מה לטפל בו עכשיו'),
+    strip('הורים', parents.data.length, 'admin-parents.html'),
+    strip('ילדים', childCount, null),
+    strip('הסעות קרובות', rides.data.length, 'admin-rides.html'));
 } catch {
   showLoadError();
 }

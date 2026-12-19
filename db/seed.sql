@@ -33,6 +33,7 @@ begin
     raise exception 'some of the seven demo users are missing in Supabase Auth';
   end if;
 
+  delete from public.talk_messages;
   delete from public.join_requests;
   delete from public.rides;
   delete from public.parents;
@@ -83,4 +84,9 @@ begin
     (michal, 'noam_basketball', r3, r4, 'rejected', 'rejected', 'out_rejected'),
     (michal, 'noam_judo',       r5, r6, 'pending',  'pending',  null),
     (sharon, 'gal_basketball',  r3, r4, 'approved', 'pending',  null);
+  -- the shared message board (needs db/talk.sql)
+  insert into public.talk_messages (author_id, activity_id, child_id, body, created_at) values
+    (admin_id, 'basketball', null, 'שימו לב: האימון ביום שני מתחיל בחצי שעה מאוחר יותר.', now() - interval '3 hours'),
+    (sharon, 'basketball', 'gal_basketball', 'מי מוכן לחלק הסעות לאימון הבא? אפשר להתחלק.', now() - interval '2 hours'),
+    (michal, 'judo', 'tamar_judo', 'יש מישהו מרמת גן שנוסע לג''ודו ביום רביעי?', now() - interval '40 minutes');
 end $$;
