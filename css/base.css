@@ -174,3 +174,4 @@ fieldset.dirbox legend { padding: 0 6px; }
 .notice { padding: var(--space-3); border-radius: var(--r-md); font: 500 15px/22px var(--sans); }
 .notice.ok { background: var(--ok-bg); color: var(--ok-fg); }
 .notice.err { background: #FDE3E8; color: var(--no-fg); }
+.pick:has(:focus-visible) { outline: 3px solid var(--action); outline-offset: 2px; }
