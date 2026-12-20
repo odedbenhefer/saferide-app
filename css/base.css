@@ -421,3 +421,10 @@ button.opt { font: inherit; text-align: start; cursor: pointer; }
 .sub-state.ok::before { background: #2FB36B; }
 .sub-state.wait::before { background: #F2B600; }
 .sub-state.no::before { background: #D63B5C; }
+
+/* the trip screen of the driver */
+.trip-kid { display: flex; flex-direction: column; gap: var(--space-3); }
+.trip-line { display: flex; align-items: flex-start; gap: var(--space-3); }
+.trip-line > .ic { margin-top: 3px; color: var(--ink-muted); flex: none; }
+.trip-line > div { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.trip-call { text-decoration: none; }

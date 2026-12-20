@@ -4,7 +4,7 @@ import { client } from './supabase.js';
 import { callApi } from './api.js';
 import { requestRow, STATUS_CHIP, ACTIVITY_ICON } from './cards.js';
 import { foldable } from './fold.js';
-import { weekdayOf, isPast, reportWindow } from '../shared/dates.js';
+import { weekdayOf, isPast, reportWindow, todayInJerusalem } from '../shared/dates.js';
 
 export const dirOf = (ride) => (ride.direction === 'to' ? 'out' : 'back');
 const other = (d) => (d === 'out' ? 'back' : 'out');
@@ -139,6 +139,9 @@ export function driverRideCard(ride, { lists, me, requests, people, onResult }) 
       ...approved.map((q) => kid(people.child[q.child_id] ?? 'ילד', [otherChip(q, d)]))) : null,
     waiting.length ? el('div', { class: 'stack' }, el('h4', { class: 'sec-t' }, `בקשות ממתינות (${waiting.length})`),
       ...waiting.map((q) => pendingBlock(q, ride, { lists, people, onResult }))) : null,
+    // on the day of the ride: the trip screen with the children to pick up
+    ride.ride_date === todayInJerusalem() && (ride.status === 'open' || ride.status === 'full')
+      ? el('a', { class: 'btn primary block', href: `trip.html?ride=${encodeURIComponent(ride.id)}` }, icon('car'), 'התחל נסיעה') : null,
     rideActions(ride, { onResult })],
   });
 }

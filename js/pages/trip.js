@@ -1,0 +1,98 @@
+// The trip of a driver: the children to pick up (or to drop off) with their address and the phone of a parent, and "the trip is over".
+// The addresses and phones come from api/decide ("trip"): only the driver of this ride, only on the day of the ride.
+import { client } from '../supabase.js';
+import { callApi } from '../api.js';
+import { requireSession } from '../auth.js';
+import { loadLists } from '../lists.js';
+import { renderShell, showLoadError } from '../shell.js';
+import { el, icon, hebrewDay, shortDate, statusChip, dirChip } from '../dom.js';
+import { ACTIVITY_ICON } from '../cards.js';
+import { weekdayOf } from '../../shared/dates.js';
+
+const rideId = new URLSearchParams(location.search).get('ride');
+
+async function call(action) {
+  const { data } = await client.auth.getSession();
+  try {
+    return await callApi('/api/decide', { action, ride_id: rideId }, data.session?.access_token);
+  } catch {
+    return { ok: false, code: 'network', message: 'לא הצלחנו להתחבר. נסו שוב.' };
+  }
+}
+
+const telHref = (phone) => `tel:${phone.replace(/[^0-9+]/g, '')}`;
+
+function childCard(child, { out, areaName }) {
+  const phone = child.phone
+    ? el('a', { class: 'btn secondary sm trip-call', href: telHref(child.phone), dir: 'ltr' }, icon('phone', 16), child.phone)
+    : el('span', { class: 'bsm mut' }, 'אין מספר טלפון');
+  return el('section', { class: 'card trip-kid' },
+    el('div', { class: 'row' }, el('span', { class: 'av blush big', 'aria-hidden': 'true' }, child.name.charAt(0)),
+      el('div', { class: 'grow' }, el('h2', { class: 't3' }, child.name),
+        child.arrived_at ? statusChip('ok', 'check', 'הגיע בבטחה') : null)),
+    el('div', { class: 'trip-line' }, icon('pin', 18), el('div', {},
+      el('div', { class: 'cap mut' }, `${out ? 'כתובת איסוף' : 'כתובת הורדה'}${child.area_id ? ` · ${areaName[child.area_id] ?? ''}` : ''}`),
+      child.address ? el('div', { class: 'bs' }, child.address) : el('div', { class: 'bs mut' }, 'ההורה עוד לא הזין כתובת'))),
+    el('div', { class: 'trip-line' }, icon('user', 18), el('div', {},
+      el('div', { class: 'cap mut' }, child.parent_name ? `הורה: ${child.parent_name}` : 'הורה'), phone)));
+}
+
+try {
+  const me = await requireSession('parent');
+  const lists = await loadLists();
+  const content = renderShell({ name: me.full_name, role: me.can_drive ? 'הורה מסיע' : 'הורה', tone: 'sky', title: 'הנסיעה', me, nav: 'rides',
+    back: { href: 'my-ride.html', label: 'חזרה להסעות' } });
+  if (!rideId) {
+    content.append(el('p', { class: 'err', role: 'alert' }, 'לא נבחרה הסעה. חזרו להסעות ובחרו הסעה.'));
+  } else {
+    const answer = await call('trip');
+    if (!answer.ok) {
+      content.append(el('p', { class: 'notice err', role: 'alert' }, answer.message ?? 'לא הצלחנו לטעון את הנסיעה.'));
+    } else {
+      const { ride, children, own_child: ownChild } = answer;
+      const out = ride.direction === 'to';
+      const message = el('p', { role: 'status' });
+      const done = el('section', { class: 'card', hidden: true },
+        el('p', { class: 'notice ok' }, 'הנסיעה הסתיימה. הילדים וההורים שלהם רואים שהגענו בבטחה.'),
+        el('a', { class: 'btn primary block', href: 'my-ride.html' }, 'חזרה להסעות'));
+      const finish = el('button', { type: 'button', class: 'btn success block', onclick: () => dialog.showModal() }, icon('shield'), 'הנסיעה הסתיימה');
+      const dialog = el('dialog', { class: 'confirm', 'aria-labelledby': 'trip-end-t' },
+        el('h3', { class: 't3', id: 'trip-end-t' }, 'לסיים את הנסיעה?'),
+        el('p', {}, 'הילדים וההורים שלהם יראו שהנסיעה הסתיימה בהצלחה, וההסעה תסומן כהושלמה.'),
+        el('div', { class: 'row' },
+          el('button', { type: 'button', class: 'btn success', onclick: async () => {
+            dialog.close();
+            finish.disabled = true;
+            message.className = 'bsm';
+            message.textContent = 'שולחים…';
+            const result = await call('finish');
+            if (result.ok) {
+              finish.hidden = true;
+              message.textContent = '';
+              done.hidden = false;
+              done.scrollIntoView({ block: 'center' });
+            } else {
+              finish.disabled = false;
+              message.className = 'notice err';
+              message.textContent = result.message ?? 'משהו השתבש. נסו שוב.';
+            }
+          } }, 'כן, הנסיעה הסתיימה'),
+          el('button', { type: 'button', class: 'btn secondary', onclick: () => dialog.close() }, 'עוד לא')));
+      const count = children.length + (ownChild ? 1 : 0);
+      content.append(
+        el('section', { class: 'card' },
+          el('div', { class: 'act-top' }, el('div', { class: 'actic', 'aria-hidden': 'true' }, icon(ACTIVITY_ICON[ride.activity_id] ?? 'ball', 26)),
+            el('div', { class: 'grow' }, el('h2', { class: 't3' }, `חוג ${lists.activityName[ride.activity_id] ?? ride.activity_id}`),
+              el('div', { class: 'bsm mut' }, `יום ${hebrewDay(weekdayOf(ride.ride_date))}, ${shortDate(ride.ride_date)} · ${ride.ride_time.slice(0, 5)}`)),
+            dirChip(out ? 'הלוך' : 'חזור')),
+          el('p', { class: 'bsm mut' }, `${out ? 'איסוף' : 'הורדה'}: ${lists.areaName[ride.area_id] ?? ride.area_id} · ${count === 0 ? 'אין ילדים בנסיעה' : count === 1 ? 'ילד אחד בנסיעה' : `${count} ילדים בנסיעה`}`)),
+        ownChild ? el('section', { class: 'card' }, el('div', { class: 'row' }, el('span', { class: 'av blush', 'aria-hidden': 'true' }, ownChild.charAt(0)),
+          el('div', { class: 'grow' }, el('div', { class: 'bs' }, ownChild), el('div', { class: 'cap mut' }, 'הילד שלכם, כבר ברכב')))) : null,
+        ...children.map((child) => childCard(child, { out, areaName: lists.areaName })),
+        children.length || ownChild ? null : el('section', { class: 'card' }, el('p', { class: 'mut' }, 'עוד לא אושרו ילדים להסעה הזאת.')),
+        finish, message, done, dialog);
+    }
+  }
+} catch {
+  showLoadError();
+}
