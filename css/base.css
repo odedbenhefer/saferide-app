@@ -287,3 +287,16 @@ button.opt { font: inherit; }
 .menu-hd { align-items: flex-start; }
 .menu-x { flex: none; width: 40px; height: 40px; border: 0; border-radius: var(--r-full); background: var(--ground); color: var(--ink); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
 .menu-x:hover { background: var(--line); }
+
+/* ride form with Ridi: the label row with the X, and the round send button floating in the text field */
+.ask-hd { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.ask-hd label { display: flex; align-items: center; gap: var(--space-2); }
+.ask-hd label .ic { color: var(--ink-muted); width: 18px; height: 18px; }
+.ask-box { position: relative; }
+.ask-box textarea.in { padding-bottom: 64px; min-height: 140px; }
+.send-fab { position: absolute; left: 10px; bottom: 10px; width: 46px; height: 46px; border: 0; border-radius: var(--r-full); background: var(--action); color: var(--on-action); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: var(--shadow-fab); }
+.send-fab:hover { background: var(--action-hover); }
+.send-fab:disabled { cursor: default; }
+.send-fab.busy { animation: send-pulse 1s ease-in-out infinite; }
+@keyframes send-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .send-fab.busy { animation: none; opacity: .6; } }

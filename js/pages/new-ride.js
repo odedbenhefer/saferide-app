@@ -26,11 +26,17 @@ function start(me, content, activities, areas) {
 
   const text = el('textarea', { class: 'in', id: 'text', rows: 3, maxlength: MAX_TEXT,
     placeholder: 'למשל: נוסע ביום שני ב-16:30 מרמת אביב אל החוג, יש לי 3 מקומות' });
-  const askButton = el('button', { type: 'submit', class: 'btn primary block' }, icon('sparkle'), 'מלאו לי את הפרטים');
+  // a small round button floats at the corner of the text field and starts the AI, like the send button of a chat
+  const askButton = el('button', { type: 'submit', class: 'send-fab', 'aria-label': 'מלאו לי את הפרטים' }, icon('arrowup', 24));
   const askNote = el('p', { class: 'err', role: 'alert' });
+  // the X closes the screen and returns to the screen the user came from
+  const leave = () => { if (history.length > 1 && document.referrer.startsWith(location.origin)) history.back(); else location.href = 'home.html'; };
   const askForm = el('form', { class: 'card' },
-    el('div', { class: 'field' }, el('label', { for: 'text' }, el('span', {}, 'תארו את ההסעה במשפט'), icon('sparkle')), text),
-    askNote, askButton);
+    el('div', { class: 'field' },
+      el('div', { class: 'ask-hd' }, el('label', { for: 'text' }, icon('sparkle'), el('span', {}, 'מלאו לי פרטים ואסייע')),
+        el('button', { type: 'button', class: 'menu-x', 'aria-label': 'סגירה', onclick: leave }, icon('x', 22))),
+      el('div', { class: 'ask-box' }, text, askButton)),
+    askNote);
 
   const activity = el('select', { class: 'in', id: 'activity', name: 'activity' },
     activities.map((a) => option(a.id, a.name)));
@@ -81,14 +87,14 @@ function start(me, content, activities, areas) {
     askNote.textContent = '';
     if (!text.value.trim()) { askNote.textContent = 'כתבו משפט שמתאר את ההסעה.'; return; }
     askButton.disabled = true;
-    askButton.textContent = 'קוראים…';
+    askButton.classList.add('busy');
     let answer = null;
     try {
       const { data } = await client.auth.getSession();
       answer = await callApi('/api/ask', { text: text.value }, data.session?.access_token);
     } catch { /* reported below */ }
     askButton.disabled = false;
-    askButton.textContent = 'מלאו לי את הפרטים';
+    askButton.classList.remove('busy');
     if (!answer?.ok) { askNote.textContent = answer?.message ?? 'אין תשובה מהשרת. נסו שוב.'; return; }
 
     const found = answer.data;
@@ -161,7 +167,7 @@ function start(me, content, activities, areas) {
     card.focus();
   }
 
-  content.append(askForm, rideForm, el('a', { class: 'btn secondary block', href: 'home.html' }, 'חזרה לבית'));
+  content.append(askForm, rideForm);
 
   // opened from a card that has no ride yet: the activity and the date arrive filled in
   const params = new URLSearchParams(location.search);
@@ -179,7 +185,7 @@ try {
   if (!me.can_drive) location.replace('home.html');
   else {
     const [activities, areas] = await Promise.all([load('data/activities.json'), load('data/areas.json')]);
-    const content = renderShell({ name: me.full_name, role: 'הורה מסיע', tone: 'sky', title: 'פתיחת הסעה', me, nav: 'rides' });
+    const content = renderShell({ name: me.full_name, role: 'הורה מסיע', tone: 'sky', title: 'אני רידי, הסוכן ה-AI החכם שלך', me, nav: 'rides', noRidi: true });
     start(me, content, activities, areas);
   }
 } catch {

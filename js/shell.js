@@ -5,7 +5,7 @@ import { mountNav } from './nav.js';
 import { distinctChildren, selectedChild, setSelectedChild } from './children.js';
 
 // me: the parent row, for the bottom bar and the child filter. nav: which bar item is active.
-export function renderShell({ name, role, tone, title, kick, heading, subtitle, wide, me, nav, back, signOutButton = !nav, onFilter }) {
+export function renderShell({ name, role, tone, title, kick, heading, subtitle, wide, me, nav, back, signOutButton = !nav, onFilter, noRidi = false }) {
   const content = el('div', { class: 'stack' });
   const kids = me ? distinctChildren(me.children) : [];
   // as in the prototype: the small line says whose parent this is, the big line greets by first name
@@ -32,13 +32,13 @@ export function renderShell({ name, role, tone, title, kick, heading, subtitle, 
     }, kid.first))) : null;
   document.body.replaceChildren(
     el('div', { class: wide ? 'app wide' : 'app' },
-      el('header', { class: nav && me ? 'hd has-ridi' : 'hd' },
+      el('header', { class: nav && me && !noRidi ? 'hd has-ridi' : 'hd' },
         el('div', { class: 'hd-top' },
           el('span', { class: 'logo', dir: 'ltr' }, el('span', { class: 'safe' }, 'Safe'), el('span', { class: 'ride' }, 'Ride')),
           nav && me ? profileButton(me, name) : el('span')),
         el('div', { class: 'who' }, kickLine, el('div', { class: 't1' }, bigLine)),
         filter,
-        nav && me ? ridiRow(me) : null),
+        nav && me && !noRidi ? ridiRow(me) : null),
       el('main', { class: 'sheet' },
         back ? el('a', { class: 'back', href: back.href }, icon('goback', 20), back.label) : null,
         el('div', { class: 'pgttl' }, el('h1', { class: 't2' }, title), subtitle && el('p', { class: 'bsm mut' }, subtitle)),
