@@ -8,7 +8,7 @@ import { el, icon, tabs, hebrewDay, shortDate } from '../dom.js';
 import { createBoard } from '../talk.js';
 import { fetchRequests, fetchDriverRequests, fetchPeople } from '../requests.js';
 import { requestState, REQUEST_TEXT } from '../../shared/rules.js';
-import { requestRow } from '../cards.js';
+import { requestRow, stateTone } from '../cards.js';
 import { pendingBlock, waitingFor } from '../driver.js';
 import { visibleEntries } from '../children.js';
 import { approvedByDriver, approvedKey, waitingKey, readSeen, announce, countBoard, markAlertsSeen, markBoardRead, bell, setBell } from '../alerts.js';
@@ -25,7 +25,7 @@ function approvedCard(request, me, lists) {
     head('ok', 'check', 'בקשת הצטרפות אושרה', `${child?.name ?? ''} · ${lists.activityName[request.out.activity_id] ?? ''} · יום ${hebrewDay(weekdayOf(request.out.ride_date))}, ${shortDate(request.out.ride_date)}`),
     requestRow('הלוך', request.out, request.status_out, request.parent_id, lists.areaName),
     requestRow('חזור', request.back, request.status_back, request.parent_id, lists.areaName),
-    el('p', { class: 'sub-state' }, REQUEST_TEXT[state]));
+    el('p', { class: `sub-state ${stateTone(state)}` }, REQUEST_TEXT[state]));
 }
 
 bell.locked = true; // the bell follows the tabs of this screen

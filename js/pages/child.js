@@ -8,6 +8,7 @@ import { foldable } from '../fold.js';
 import { ACTIVITY_ICON } from '../cards.js';
 import { weekdayOf } from '../../shared/dates.js';
 
+const REASON_TONE = { pending: 'wait', missing_out: 'wait', missing_back: 'wait', rejected: 'no' };
 const REASONS = {
   no_request: 'עוד לא נשלחה בקשה.',
   pending: 'הבקשה ממתינה לאישור.',
@@ -54,7 +55,7 @@ function scheduleCard(item, onDone) {
       el('div', { class: 'grow' }, el('h2', { class: 't3' }, `חוג ${activity.name}`),
         el('div', { class: 'bsm mut' }, `יום ${hebrewDay(weekdayOf(date))}, ${shortDate(date)} · ${time}`)),
       assigned ? statusChip('ok', 'check', 'משובץ', true) : statusChip('none', 'minus', 'לא משובץ', true)),
-    body: [reason ? el('p', { class: 'sub-state' }, REASONS[reason]) : null,
+    body: [reason ? el('p', { class: `sub-state ${REASON_TONE[reason] ?? ''}` }, REASONS[reason]) : null,
       direction('הלוך', directions.to, onDone), direction('חזור', directions.from, onDone)],
   });
 }

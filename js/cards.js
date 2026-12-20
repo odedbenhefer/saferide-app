@@ -14,6 +14,8 @@ export const STATUS_CHIP = {
   approved: ['ok', 'check', 'אושרה'],
   rejected: ['no', 'x', 'נדחתה'],
 };
+// The colour of a status line: settled is green, waiting (or a direction still missing) is yellow, rejected is red.
+export const stateTone = (state) => ({ settled: 'ok', pending: 'wait', missing_out: 'wait', missing_back: 'wait', rejected: 'no' })[state] ?? '';
 export const ACTIVITY_ICON = { basketball: 'ball', judo: 'judo', art: 'palette' };
 const rowTone = (label) => (label === 'הלוך' ? 'out' : 'back');
 const driverAvatar = (driver, label) => avatar(driver, label === 'הלוך' ? 'sky' : 'peach');
@@ -57,7 +59,8 @@ export function renderCard(card, { lists, me, showChild, openByDefault }) {
   const bodyId = `card-${card.key.replace(/[^a-z0-9]/gi, '-')}`;
   const isOpen = () => opened.get(card.key) ?? openByDefault;
   const day = `יום ${hebrewDay(weekdayOf(card.date))}, ${shortDate(card.date)}`;
-  const summaryLine = el('span', { class: 'bsm mut' }, summary(card));
+  const summaryTone = REQUEST_TEXT[card.state] ? stateTone(card.state) : '';
+  const summaryLine = el('span', { class: summaryTone ? `bsm sub-state ${summaryTone}` : 'bsm mut' }, summary(card));
   const body = el('div', { class: 'act-body', id: bodyId });
   const chevron = icon('chevron', 22);
   const head = el('button', { type: 'button', class: 'act-hd', 'aria-controls': bodyId },
@@ -80,7 +83,7 @@ export function renderCard(card, { lists, me, showChild, openByDefault }) {
   const { request } = card;
   if (request) {
     body.append(
-      el('p', { class: 'sub-state' }, REQUEST_TEXT[card.state]),
+      el('p', { class: `sub-state ${stateTone(card.state)}` }, REQUEST_TEXT[card.state]),
       requestRow('הלוך', request.out, request.status_out, request.parent_id, lists.areaName),
       requestRow('חזור', request.back, request.status_back, request.parent_id, lists.areaName));
   }

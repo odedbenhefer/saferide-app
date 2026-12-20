@@ -412,3 +412,12 @@ button.opt { font: inherit; text-align: start; cursor: pointer; }
 .manage-top { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-2); }
 .manage .meta { display: flex; flex-direction: column; gap: 2px; }
 .manage-dir { display: flex; align-items: center; gap: var(--space-2); }
+
+/* status lines of a request: green (settled), yellow (waiting, or a direction is missing), red (rejected) */
+.sub-state.ok { color: var(--ok-fg); }
+.sub-state.wait { color: var(--wait-fg); }
+.sub-state.no { color: var(--no-fg); }
+.sub-state.ok::before, .sub-state.wait::before, .sub-state.no::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-inline-end: 8px; vertical-align: baseline; background: currentColor; }
+.sub-state.ok::before { background: #2FB36B; }
+.sub-state.wait::before { background: #F2B600; }
+.sub-state.no::before { background: #D63B5C; }

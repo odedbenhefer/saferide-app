@@ -6,7 +6,7 @@ import { renderShell, showLoadError } from '../shell.js';
 import { el, icon, avatar, hebrewDay, shortDate, statusChip } from '../dom.js';
 import { fetchOpenRides, buildCards, isVerified } from '../matching.js';
 import { fetchRequests, fetchOwnChildRides } from '../requests.js';
-import { ACTIVITY_ICON } from '../cards.js';
+import { ACTIVITY_ICON, stateTone } from '../cards.js';
 import { REQUEST_TEXT } from '../../shared/rules.js';
 import { weekdayOf } from '../../shared/dates.js';
 
@@ -67,7 +67,7 @@ try {
   if (!card) {
     content.append(el('p', { class: 'mut' }, 'לא מצאנו את המועד הזה. חזרו לבית ובחרו מועד.'), home);
   } else if (card.request && card.state !== 'rejected') {
-    content.append(el('section', { class: 'card' }, el('p', { class: 'sub-state' }, `כבר נשלחה בקשה: ${REQUEST_TEXT[card.state]}`),
+    content.append(el('section', { class: 'card' }, el('p', { class: `sub-state ${stateTone(card.state)}` }, `כבר נשלחה בקשה: ${REQUEST_TEXT[card.state]}`),
       el('p', { class: 'mut' }, 'אפשר לראות אותה בכרטיס החוג בבית.')), home);
   } else {
     const form = el('form', { class: 'stack', novalidate: true });
