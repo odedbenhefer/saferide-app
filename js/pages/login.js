@@ -1,6 +1,7 @@
 import { client } from '../supabase.js';
 import { goHomeIfSignedIn } from '../auth.js';
 import { ridi } from '../dom.js';
+import { holdSplash, hideSplash } from '../splash.js';
 
 document.getElementById('mascot').append(ridi(96));
 
@@ -35,3 +36,5 @@ form.addEventListener('submit', async (event) => {
 
 if (new URLSearchParams(location.search).has('setup')) message.textContent = NOT_SET_UP;
 else enter();
+
+holdSplash().then(() => hideSplash(document.getElementById('splash')));

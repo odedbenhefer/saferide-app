@@ -1,5 +1,6 @@
 // Sign-in state and routing by role. The real protection is the database policies, not these redirects.
 import { client } from './supabase.js';
+import { holdSplash } from './splash.js';
 
 const PAGES = { admin: 'admin.html', child: 'child.html', parent: 'home.html' };
 // phone is not readable from the browser, so the columns are listed one by one.
@@ -37,6 +38,7 @@ export async function requireSession(role) {
     return go('index.html?setup=1');
   }
   if (me.role !== role) return go(PAGES[me.role]);
+  await holdSplash();
   return me;
 }
 
