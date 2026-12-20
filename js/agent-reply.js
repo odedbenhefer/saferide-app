@@ -1,7 +1,7 @@
 // Ridi's answers. The model only said what the parent asked for (api/agent). Every answer here is built from the parent's own data,
 // read under the database's row rules, so Ridi can only say what the parent could look up on the other screens.
 import { client } from './supabase.js';
-import { el, icon, ridi, hebrewDay, shortDate, dirChip, chip } from './dom.js';
+import { el, icon, ridi, hebrewDay, shortDate, fullDate, dirChip, chip } from './dom.js';
 import { fetchOpenRides, buildCards, activityDates, summary } from './matching.js';
 import { fetchRequests, fetchOwnChildRides, fetchDriverRequests, fetchPeople } from './requests.js';
 import { renderCard, requestRow, ACTIVITY_ICON } from './cards.js';
@@ -350,7 +350,6 @@ async function agenda(a, ctx) {
 }
 
 const FIELDS = [['license_status', 'רישיון נהיגה'], ['insurance_status', 'ביטוח'], ['background_status', 'בדיקת רקע']];
-const fullDate = (iso) => iso.split('-').reverse().join('.');
 
 // Whether the parent may drive, and which of the three checks is missing. Read from the parent's own row.
 function verification({ me }) {

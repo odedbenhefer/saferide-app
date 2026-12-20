@@ -5,7 +5,7 @@ import { requireSession } from '../auth.js';
 import { renderShell, showLoadError } from '../shell.js';
 import { loadLists } from '../lists.js';
 import { buildReply, suggestions } from '../agent-reply.js';
-import { el, icon, ridi } from '../dom.js';
+import { el, icon, ridi, fullDate } from '../dom.js';
 import { isPast, todayInJerusalem, weekdayOf, addDays } from '../../shared/dates.js';
 
 // open-ride.html: the ride form on its own, filled by hand. new-ride.html: Ridi, who fills the same form from a sentence.
@@ -16,7 +16,7 @@ const DAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 
 const NAMES = { direction: 'כיוון', date: 'תאריך', time: 'שעה', area_id: 'אזור', seats: 'מקומות' };
 const COLUMNS = 'id,direction,activity_id,ride_date,ride_time,area_id,driver_child_id,seats_total,seats_free';
 
-const hebrewDate = (iso) => `יום ${DAYS[weekdayOf(iso)]}, ${iso.split('-').reverse().join('.')}`;
+const hebrewDate = (iso) => `יום ${DAYS[weekdayOf(iso)]}, ${fullDate(iso)}`;
 const directionName = (value) => (value === 'to' ? 'הלוך, אל החוג' : 'חזור, מהחוג');
 const areaTitle = (direction) => ({ to: 'אזור האיסוף', from: 'אזור ההורדה' }[direction] ?? 'אזור');
 const option = (value, label) => el('option', { value }, label);
@@ -89,8 +89,16 @@ function start(me, content, lists) {
     } }, plus === 0 ? 'היום' : plus === 1 ? 'מחר' : `יום ${DAYS[weekdayOf(iso)]}`);
   });
   quickDays.append(...dayButtons);
-  const datePick = el('div', { class: 'date-pick' }, quickDays, date);
-  date.sync = () => dayButtons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.value === date.value)));
+  // The phone's own date field writes the date as month/day/year, so the field shows day/month/year and the calendar sits invisibly on top of it.
+  const dateText = el('span', { class: 'date-text' }, 'dd/mm/yyyy');
+  const dateField = el('div', { class: 'date-field' }, dateText, icon('cal', 22), date);
+  date.addEventListener('click', () => { try { date.showPicker?.(); } catch { /* the field opens itself */ } });
+  const datePick = el('div', { class: 'date-pick' }, quickDays, dateField);
+  date.sync = () => {
+    dayButtons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.value === date.value)));
+    dateText.textContent = date.value ? fullDate(date.value) : 'dd/mm/yyyy';
+    dateText.classList.toggle('empty', !date.value);
+  };
   // the number of seats: a stepper, because it is a small number and not free text
   const step = (by) => {
     const next = Math.min(8, Math.max(1, (Number(seats.value) || (by > 0 ? 0 : 2)) + by));
@@ -102,7 +110,7 @@ function start(me, content, lists) {
     seats,
     el('button', { type: 'button', class: 'step', 'aria-label': 'עוד מקום', onclick: () => step(1) }, icon('plus', 22)));
   seats.box = stepper;
-  date.box = quickDays;
+  date.box = datePick;
 
   const dayHint = el('p', { class: 'cap mut' });
   const childLine = el('p', { class: 'bsm' });

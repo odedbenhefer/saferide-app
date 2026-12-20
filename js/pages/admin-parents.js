@@ -3,10 +3,10 @@ import { client } from '../supabase.js';
 import { requireSession, PARENT_COLUMNS } from '../auth.js';
 import { loadLists } from '../lists.js';
 import { renderShell, showLoadError } from '../shell.js';
-import { el, tabs, statusChip } from '../dom.js';
+import { el, tabs, statusChip, fullDate } from '../dom.js';
 import { todayInJerusalem } from '../../shared/dates.js';
 
-const hebrewDate = (iso) => (iso ? `אימות אחרון: ${iso.split('-').reverse().join('.')}` : 'עוד לא אומת');
+const hebrewDate = (iso) => (iso ? `אימות אחרון: ${fullDate(iso)}` : 'עוד לא אומת');
 const verifiedChip = (at) => (at ? statusChip('verified', 'shield', 'מאומת על ידי החוג') : statusChip('wait', 'clock', 'ממתין לאימות'));
 const status = (checked) => (checked ? 'verified' : 'not_verified');
 

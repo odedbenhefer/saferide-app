@@ -2,7 +2,7 @@
 import { requireSession } from '../auth.js';
 import { loadLists } from '../lists.js';
 import { renderShell, showLoadError } from '../shell.js';
-import { el, icon, statusChip, hebrewDay, shortDate, avatar } from '../dom.js';
+import { el, icon, statusChip, hebrewDay, shortDate, avatar, fullDate } from '../dom.js';
 import { withStoredPhotos, uploadMyPhoto } from '../avatars.js';
 import { client } from '../supabase.js';
 import { weekdayOf, weekStart, todayInJerusalem } from '../../shared/dates.js';
@@ -80,7 +80,7 @@ function identityCard(me, activityName) {
       verified(me.license_status === 'verified', 'רישיון מאומת', 'רישיון לא מאומת'),
       verified(me.insurance_status === 'verified', 'ביטוח מאומת', 'ביטוח לא מאומת'),
       verified(me.background_status === 'verified', 'בדיקת רקע מאומתת', 'בדיקת רקע לא מאומתת')),
-    el('p', { class: 'cap mut' }, me.verified_at ? `אימות אחרון: ${me.verified_at.split('-').reverse().join('.')}` : 'אימות אחרון: עוד לא בוצע'),
+    el('p', { class: 'cap mut' }, me.verified_at ? `אימות אחרון: ${fullDate(me.verified_at)}` : 'אימות אחרון: עוד לא בוצע'),
     el('div', {}, button, input),
     el('p', { class: 'cap mut' }, 'אפשר להעלות תמונת דמה בלבד. מומלץ לא להעלות תמונה אמיתית.'), message);
 }

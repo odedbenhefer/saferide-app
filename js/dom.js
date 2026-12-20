@@ -102,6 +102,8 @@ export function tabs(items, startId, onChange) {
 }
 
 export const hebrewDay = (index) => ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'][index];
+// a full date is always written day/month/year
+export const fullDate = (iso) => iso.split('-').reverse().join('/');
 export const shortDate = (iso) => iso.split('-').reverse().slice(0, 2).join('.');
 
 // Ridi, the assistant's face, drawn from shapes (no markup strings).
