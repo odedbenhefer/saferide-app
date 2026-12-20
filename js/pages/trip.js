@@ -79,7 +79,7 @@ try {
           } }, 'כן, הנסיעה הסתיימה'),
           el('button', { type: 'button', class: 'btn secondary', onclick: () => dialog.close() }, 'עוד לא')));
       const count = children.length + (ownChild ? 1 : 0);
-      content.append(
+      content.append(...[
         el('section', { class: 'card' },
           el('div', { class: 'act-top' }, el('div', { class: 'actic', 'aria-hidden': 'true' }, icon(ACTIVITY_ICON[ride.activity_id] ?? 'ball', 26)),
             el('div', { class: 'grow' }, el('h2', { class: 't3' }, `חוג ${lists.activityName[ride.activity_id] ?? ride.activity_id}`),
@@ -90,7 +90,7 @@ try {
           el('div', { class: 'grow' }, el('div', { class: 'bs' }, ownChild), el('div', { class: 'cap mut' }, 'הילד שלכם, כבר ברכב')))) : null,
         ...children.map((child) => childCard(child, { out, areaName: lists.areaName })),
         children.length || ownChild ? null : el('section', { class: 'card' }, el('p', { class: 'mut' }, 'עוד לא אושרו ילדים להסעה הזאת.')),
-        finish, message, done, dialog);
+        finish, message, done, dialog].filter(Boolean));
     }
   }
 } catch {
