@@ -6,7 +6,7 @@
 import { client } from './supabase.js';
 import { waitingFor } from './driver.js';
 import { requestState } from '../shared/rules.js';
-import { todayInJerusalem } from '../shared/dates.js';
+import { todayInJerusalem, weekIndex } from '../shared/dates.js';
 
 // A direction that another parent approved. The direction of the parent's own ride was approved when the ride was opened.
 export const approvedByDriver = (request) => (request.status_out === 'approved' && request.out.driver_id !== request.parent_id)
@@ -45,7 +45,7 @@ export async function markBoardRead(me) {
 
 // The screens that show a badge listen to this and ask again.
 export const CHANGED = 'saferide:alerts';
-const announce = () => window.dispatchEvent(new Event(CHANGED));
+export const announce = () => window.dispatchEvent(new Event(CHANGED));
 
 // { waiting, approved, board }: the number of each kind that is new now.
 export async function countNew(me) {
@@ -55,6 +55,7 @@ export async function countNew(me) {
   const board = latestMessages().then((rows) => rows.filter((m) => m.author_id !== me.id && m.created_at > since && (me.role === 'admin' || !m.activity_id || (me.children ?? []).some((c) => c.activity_id === m.activity_id))).length);
   let approved = Promise.resolve(0);
   let waiting = Promise.resolve(0);
+  let week = Promise.resolve(0); // requests that wait for this driver's decision on rides of this week, read or not
   if (me.role === 'parent') {
     const ids = [...new Set((me.children ?? []).map((c) => c.id))];
     if (ids.length) {
@@ -66,20 +67,23 @@ export async function countNew(me) {
         });
     }
     if (me.can_drive) {
-      waiting = client.from('rides').select('id,direction').eq('driver_id', me.id).in('status', ['open', 'full']).gte('ride_date', today)
+      const asked = client.from('rides').select('id,direction,ride_date').eq('driver_id', me.id).in('status', ['open', 'full']).gte('ride_date', today)
         .then(async ({ data: rides, error }) => {
           if (error) throw error;
-          if (!rides.length) return 0;
+          if (!rides.length) return { unseen: 0, week: 0 };
           const list = rides.map((r) => r.id).join(',');
           const { data, error: failed } = await client.from('join_requests').select('id,out_ride_id,back_ride_id,status_out,status_back')
             .or(`out_ride_id.in.(${list}),back_ride_id.in.(${list})`);
           if (failed) throw failed;
-          return rides.reduce((sum, ride) => sum + waitingFor(data, ride).filter((request) => !seen.has(waitingKey(request, ride))).length, 0);
+          const sum = (rows, onlyUnseen) => rows.reduce((n, ride) => n + waitingFor(data, ride).filter((request) => !onlyUnseen || !seen.has(waitingKey(request, ride))).length, 0);
+          return { unseen: sum(rides, true), week: sum(rides.filter((ride) => weekIndex(ride.ride_date) <= 0), false) };
         });
+      waiting = asked.then((x) => x.unseen);
+      week = asked.then((x) => x.week);
     }
   }
-  const [b, a, w] = await Promise.all([board.catch(() => 0), approved.catch(() => 0), waiting.catch(() => 0)]);
-  return { waiting: w, approved: a, board: b, alerts: w + a, total: w + a + b };
+  const [b, a, w, k] = await Promise.all([board.catch(() => 0), approved.catch(() => 0), waiting.catch(() => 0), week.catch(() => 0)]);
+  return { waiting: w, approved: a, board: b, alerts: w + a, total: w + a + b, week: k };
 }
 
 // The unread board messages, for the number on the board tab.

@@ -39,9 +39,17 @@ function addSheet(me) {
 }
 
 // The badge on the bell (the manager: on messages): how many things are new. The last number shows at once, the real one arrives a moment later.
-function addBadge(me, item, link) {
+function addBadge(me, item, link, waitingLink = null) {
   const badge = el('span', { class: 'bnav-badge', hidden: true, 'aria-hidden': 'true' });
   link.querySelector('.bnav-ic').append(badge);
+  // the yellow circle on ride management: requests that wait for this driver's approval this week
+  const dot = el('span', { class: 'bnav-badge wait', hidden: true, 'aria-hidden': 'true' });
+  waitingLink?.querySelector('.bnav-ic').append(dot);
+  const showWaiting = (count) => {
+    dot.hidden = !count;
+    dot.textContent = count > 9 ? '9+' : String(count);
+    if (count) waitingLink.setAttribute('aria-label', `ניהול הסעות, ${count === 1 ? 'בקשה אחת ממתינה' : `${count} בקשות ממתינות`} לאישור השבוע`); else waitingLink?.removeAttribute('aria-label');
+  };
   const cache = 'saferide.badge';
   const show = (total) => {
     badge.hidden = !total;
@@ -50,14 +58,14 @@ function addBadge(me, item, link) {
   };
   try {
     const last = JSON.parse(sessionStorage.getItem(cache) ?? 'null');
-    if (last?.uid === me.id) show(last.total);
+    if (last?.uid === me.id) { show(last.total); if (waitingLink) showWaiting(last.week ?? 0); }
   } catch { /* no cached number */ }
   const refresh = async () => {
-    if (bell.locked) return;
     try {
-      const { total } = await countNew(me);
-      show(total);
-      sessionStorage.setItem(cache, JSON.stringify({ uid: me.id, total }));
+      const { total, week } = await countNew(me);
+      if (!bell.locked) show(total);
+      if (waitingLink) showWaiting(week);
+      sessionStorage.setItem(cache, JSON.stringify({ uid: me.id, total: bell.locked ? (JSON.parse(sessionStorage.getItem(cache) ?? '{}').total ?? total) : total, week }));
     } catch { /* the badge keeps what it shows */ }
   };
   refresh();
@@ -77,5 +85,6 @@ export function mountNav(active, me) {
   document.querySelector('.app').classList.add('has-nav');
   const watched = me.role === 'admin' ? 'msgs' : 'notifs';
   const index = items.findIndex((item) => item.id === watched);
-  if (index >= 0) addBadge(me, items[index], links[index]);
+  const ridesIndex = me.role === 'admin' ? -1 : items.findIndex((item) => item.id === 'rides');
+  if (index >= 0) addBadge(me, items[index], links[index], ridesIndex >= 0 ? links[ridesIndex] : null);
 }

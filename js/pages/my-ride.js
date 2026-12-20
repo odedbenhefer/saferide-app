@@ -8,6 +8,7 @@ import { fetchOpenRides, buildCards } from '../matching.js';
 import { fetchRequests, fetchOwnChildRides, fetchDriverRequests, fetchPeople } from '../requests.js';
 import { renderCardList } from '../cards.js';
 import { driverRideCard, waitingFor } from '../driver.js';
+import { announce } from '../alerts.js';
 import { distinctChildren, selectedChild, visibleEntries } from '../children.js';
 import { weekIndex, weekStart, addDays, todayInJerusalem } from '../../shared/dates.js';
 
@@ -45,6 +46,7 @@ try {
 
   // after a decision: show the answer, and load the rides again (also after a 409, so the screen shows the truth)
   const onResult = async ({ ok, message, reload = true }) => {
+    setTimeout(announce, 600); // the dot on the bottom bar counts again after a decision
     notice = { ok, message };
     if (ok || reload) {
       try { await loadDriver(); } catch { /* the old data stays on screen */ }

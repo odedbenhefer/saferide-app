@@ -396,3 +396,6 @@ h1.t2.ridi-title { display: flex; align-items: center; justify-content: space-be
 .fold-btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .fold-body { display: flex; flex-direction: column; gap: var(--space-4); }
 .fold-body[hidden], .ridecard [hidden] { display: none; }
+
+/* yellow circle on ride management: requests waiting for the driver's approval this week */
+.bnav-badge.wait { background: #FFC933; color: #4A3500; border-color: var(--card); }

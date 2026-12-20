@@ -11,7 +11,7 @@ import { requestState, REQUEST_TEXT } from '../../shared/rules.js';
 import { requestRow } from '../cards.js';
 import { pendingBlock, waitingFor } from '../driver.js';
 import { visibleEntries } from '../children.js';
-import { approvedByDriver, approvedKey, waitingKey, readSeen, countBoard, markAlertsSeen, markBoardRead, bell, setBell } from '../alerts.js';
+import { approvedByDriver, approvedKey, waitingKey, readSeen, announce, countBoard, markAlertsSeen, markBoardRead, bell, setBell } from '../alerts.js';
 import { weekdayOf, todayInJerusalem } from '../../shared/dates.js';
 
 // the head of a notification card: icon square, title and the line under it (as in the prototype)
@@ -56,6 +56,7 @@ try {
   await load();
 
   const onResult = async ({ ok, message, reload = true }) => {
+    setTimeout(announce, 600);
     notice = { ok, message };
     if (ok || reload) { try { await load(); } catch { /* keep what is on screen */ } }
     draw();
