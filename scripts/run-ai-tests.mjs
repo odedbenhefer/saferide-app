@@ -21,7 +21,10 @@ if (!login.access_token) {
 }
 
 const file = await readFile(new URL('../ai-tests.md', import.meta.url), 'utf8');
-const cases = JSON.parse(/```json\r?\n([\s\S]*?)```/.exec(file)[1]);
+// ai-tests.md holds several json blocks: the cases are the one that is an array
+const blocks = [...file.matchAll(/```json\r?\n([\s\S]*?)```/g)].map((m) => JSON.parse(m[1]));
+const cases = blocks.find(Array.isArray);
+if (!cases) throw new Error('no array of cases in ai-tests.md');
 let passed = 0;
 
 for (const [index, { text, expect }] of cases.entries()) {
