@@ -17,15 +17,9 @@ try {
   const [rides, requests, own] = me.children.length
     ? await Promise.all([fetchOpenRides(client, me, me.children), fetchRequests(client, me.children), fetchOwnChildRides(client, me, me.children)])
     : [[], [], []];
-  // M7: children that arrived safely today or yesterday. A failed call just shows no card.
+  // M7: children that arrived safely today or yesterday. The screen does not wait for it (the function can take seconds to wake up):
+  // the cards are added when the answer comes. A failed call just shows no card.
   let arrivals = [];
-  try {
-    if (me.children.length) {
-      const { data } = await client.auth.getSession();
-      const answer = await callApi('/api/decide', { action: 'my_arrivals' }, data.session?.access_token);
-      if (answer.ok) arrivals = answer.arrivals;
-    }
-  } catch { /* no cards */ }
   const BY = { child: 'הילד דיווח', driver: 'המסיע דיווח' };
   const arrivalCard = (a) => el('section', { class: 'arrival-card', role: 'status' },
     el('span', { 'aria-hidden': 'true' }, '✓'),
@@ -54,6 +48,12 @@ try {
     title: 'בית', me, nav: 'home', onFilter: draw });
   if (!me.children.length) content.append(el('p', { class: 'mut' }, 'אין ילד משויך לחשבון. מנהל החוג משייך ילדים להורים.'));
   else draw();
+  if (me.children.length) {
+    client.auth.getSession()
+      .then(({ data }) => callApi('/api/decide', { action: 'my_arrivals' }, data.session?.access_token))
+      .then((answer) => { if (answer.ok && answer.arrivals.length) { arrivals = answer.arrivals; draw(); } })
+      .catch(() => { /* no cards */ });
+  }
 } catch {
   showLoadError();
 }

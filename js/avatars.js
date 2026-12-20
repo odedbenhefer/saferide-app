@@ -2,21 +2,40 @@
 import { client } from './supabase.js';
 
 const cache = new Map(); // user id -> signed address, or null when there is no photo
+const KEY = 'saferide.photos';
+const TTL = 50 * 60 * 1000; // the addresses are signed for an hour
+
+// The addresses are kept for the visit, so the next screen does not ask again.
+try {
+  const saved = JSON.parse(sessionStorage.getItem(KEY) ?? 'null');
+  if (saved && Date.now() - saved.at < TTL) for (const [id, url] of Object.entries(saved.map)) cache.set(id, url);
+} catch { /* start empty */ }
+const remember = () => {
+  try { sessionStorage.setItem(KEY, JSON.stringify({ at: Date.now(), map: Object.fromEntries(cache) })); } catch { /* not kept */ }
+};
+const asking = new Map(); // user id -> the call in flight, so parallel requests ask once
 
 // Puts the address of the stored photo in `photo_path` of each person (an object with an id). A failure changes nothing.
 export async function withStoredPhotos(people) {
   const list = people.filter((p) => p?.id);
-  const missing = [...new Set(list.map((p) => p.id))].filter((id) => !cache.has(id));
+  const missing = [...new Set(list.map((p) => p.id))].filter((id) => !cache.has(id) && !asking.has(id));
   if (missing.length) {
-    try {
-      const { data } = await client.storage.from('avatars').createSignedUrls(missing.map((id) => `${id}.jpg`), 3600);
-      for (const row of data ?? []) {
-        const id = row.path?.replace(/\.jpg$/, '');
-        if (id) cache.set(id, row.signedUrl && !row.error ? row.signedUrl : null);
-      }
-    } catch { /* the demo photos stay */ }
-    for (const id of missing) if (!cache.has(id)) cache.set(id, null);
+    const call = (async () => {
+      try {
+        const { data } = await client.storage.from('avatars').createSignedUrls(missing.map((id) => `${id}.jpg`), 3600);
+        for (const row of data ?? []) {
+          const id = row.path?.replace(/\.jpg$/, '');
+          if (id) cache.set(id, row.signedUrl && !row.error ? row.signedUrl : null);
+        }
+      } catch { /* the demo photos stay */ }
+      for (const id of missing) if (!cache.has(id)) cache.set(id, null);
+      remember();
+    })();
+    for (const id of missing) asking.set(id, call);
+    await call;
+    for (const id of missing) asking.delete(id);
   }
+  await Promise.all(list.map((p) => asking.get(p.id)).filter(Boolean));
   for (const person of list) if (cache.get(person.id)) person.photo_path = cache.get(person.id);
   return people;
 }
