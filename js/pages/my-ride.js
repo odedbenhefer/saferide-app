@@ -34,8 +34,9 @@ try {
   let people = { child: {}, parent: {} };
   const loadDriver = async () => {
     if (!me.can_drive) return;
+    const names = fetchPeople(client); // asked at the same time as the rides
     mine = await fetchMyRides(me, new Date());
-    [driverRequests, people] = await Promise.all([fetchDriverRequests(client, mine.map((r) => r.id)), fetchPeople(client)]);
+    [driverRequests, people] = await Promise.all([fetchDriverRequests(client, mine.map((r) => r.id)), names]);
   };
   await loadDriver();
   let weeks = 8;

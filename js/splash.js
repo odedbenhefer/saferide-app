@@ -1,6 +1,6 @@
 // The loading screen (Ridi and the slogan) is plain HTML in every page, so it shows before any script runs.
 // On the first page of a visit it stays at least this long, so the slogan can be read. Later pages replace it as soon as they are ready.
-const MIN_MS = 1200;
+const MIN_MS = 700;
 const KEY = 'saferide.splash';
 
 export async function holdSplash() {

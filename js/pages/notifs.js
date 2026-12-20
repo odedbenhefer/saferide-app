@@ -43,15 +43,17 @@ try {
   let approved = [];
   let notice = null;
   const load = async () => {
-    approved = (await fetchRequests(client, me.children)).filter((r) => r.out.ride_date >= today && requestState(r) !== 'rejected' && approvedByDriver(r));
+    const asked = fetchRequests(client, me.children); // the parent's own requests and the rides below are asked at the same time
+    const names = me.can_drive ? fetchPeople(client) : null;
     if (me.can_drive) {
       const { data, error } = await client.from('rides')
         .select('id,direction,activity_id,ride_date,ride_time,area_id,driver_id,driver_child_id,seats_total,seats_free,status')
         .eq('driver_id', me.id).in('status', ['open', 'full']).gte('ride_date', today).order('ride_date').order('ride_time');
       if (error) throw error;
       mine = data;
-      [driverRequests, people] = await Promise.all([fetchDriverRequests(client, mine.map((r) => r.id)), fetchPeople(client)]);
+      [driverRequests, people] = await Promise.all([fetchDriverRequests(client, mine.map((r) => r.id)), names]);
     }
+    approved = (await asked).filter((r) => r.out.ride_date >= today && requestState(r) !== 'rejected' && approvedByDriver(r));
   };
   await load();
 
