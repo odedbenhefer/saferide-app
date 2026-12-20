@@ -4,6 +4,7 @@ import { requireSession } from '../auth.js';
 import { callApi } from '../api.js';
 import { renderShell, showLoadError } from '../shell.js';
 import { el, icon, avatar, hebrewDay, shortDate, statusChip, dirChip } from '../dom.js';
+import { foldable } from '../fold.js';
 import { ACTIVITY_ICON } from '../cards.js';
 import { weekdayOf } from '../../shared/dates.js';
 
@@ -48,13 +49,14 @@ function direction(label, info, onDone) {
 function scheduleCard(item, onDone) {
   const { activity, date, assigned, reason, directions } = item;
   const time = directions.to.covered ? directions.to.ride_time : activity.start_time;
-  return el('section', { class: 'card ridecard' },
-    el('div', { class: 'act-top' }, el('div', { class: 'actic', 'aria-hidden': 'true' }, icon(ACTIVITY_ICON[activity.id] ?? 'ball', 26)),
+  return foldable(`child-${activity.id}-${date}`, {
+    top: el('div', { class: 'act-top' }, el('div', { class: 'actic', 'aria-hidden': 'true' }, icon(ACTIVITY_ICON[activity.id] ?? 'ball', 26)),
       el('div', { class: 'grow' }, el('h2', { class: 't3' }, `חוג ${activity.name}`),
         el('div', { class: 'bsm mut' }, `יום ${hebrewDay(weekdayOf(date))}, ${shortDate(date)} · ${time}`)),
       assigned ? statusChip('ok', 'check', 'משובץ', true) : statusChip('none', 'minus', 'לא משובץ', true)),
-    reason ? el('p', { class: 'sub-state' }, REASONS[reason]) : null,
-    direction('הלוך', directions.to, onDone), direction('חזור', directions.from, onDone));
+    body: [reason ? el('p', { class: 'sub-state' }, REASONS[reason]) : null,
+      direction('הלוך', directions.to, onDone), direction('חזור', directions.from, onDone)],
+  });
 }
 
 try {

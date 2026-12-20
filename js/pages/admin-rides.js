@@ -4,6 +4,7 @@ import { requireSession } from '../auth.js';
 import { loadLists } from '../lists.js';
 import { renderShell, showLoadError } from '../shell.js';
 import { el, icon, tabs, hebrewDay, shortDate, statusChip, dirChip } from '../dom.js';
+import { foldable } from '../fold.js';
 import { ACTIVITY_ICON } from '../cards.js';
 import { weekdayOf, weekIndex, weekStart, todayInJerusalem } from '../../shared/dates.js';
 
@@ -13,19 +14,20 @@ const STATUS = { open: ['ok', 'check', 'פתוחה'], full: ['none', 'minus', '�
 function rideRow(ride, lists) {
   const d = ride.direction === 'to' ? 'הלוך' : 'חזור';
   const occupied = ride.seats_total - ride.seats_free;
-  return el('section', { class: 'card ridecard' },
-    el('div', { class: 'act-top' }, el('div', { class: 'actic', 'aria-hidden': 'true' }, icon(ACTIVITY_ICON[ride.activity_id] ?? 'ball', 26)),
+  return foldable(`admin-ride-${ride.id}`, {
+    top: el('div', { class: 'act-top' }, el('div', { class: 'actic', 'aria-hidden': 'true' }, icon(ACTIVITY_ICON[ride.activity_id] ?? 'ball', 26)),
       el('div', { class: 'grow' }, el('h3', { class: 't3' }, `חוג ${lists.activityName[ride.activity_id] ?? ride.activity_id}`),
         el('div', { class: 'bsm mut' }, `יום ${hebrewDay(weekdayOf(ride.ride_date))}, ${shortDate(ride.ride_date)} · ${ride.ride_time.slice(0, 5)}`)),
       dirChip(d)),
-    el('div', { class: 'meter' }, el('span', { class: 'bars', 'aria-hidden': 'true' },
+    peek: [el('div', { class: 'meter' }, el('span', { class: 'bars', 'aria-hidden': 'true' },
       ...Array.from({ length: ride.seats_total }, (_, i) => el('i', { class: i < occupied ? 'on' : '' }))),
-      el('span', { class: 'cap mut' }, ride.seats_free === 0 ? 'מלאה' : `${occupied} מתוך ${ride.seats_total} תפוסים · ${ride.seats_free === 1 ? 'מקום פנוי אחד' : `${ride.seats_free} פנויים`}`)),
-    el('div', { class: 'sub-line' }, statusChip(...STATUS[ride.status]),
+      el('span', { class: 'cap mut' }, ride.seats_free === 0 ? 'מלאה' : `${occupied} מתוך ${ride.seats_total} תפוסים · ${ride.seats_free === 1 ? 'מקום פנוי אחד' : `${ride.seats_free} פנויים`}`))],
+    body: [el('div', { class: 'sub-line' }, statusChip(...STATUS[ride.status]),
       el('span', { class: 'cap mut addr' }, icon('pin', 14), `${ride.direction === 'to' ? 'איסוף' : 'הורדה'}: ${lists.areaName[ride.area_id] ?? ride.area_id}`)),
     el('div', { class: `rrow ${ride.direction === 'to' ? 'out' : 'back'}` },
       el('span', { class: `av ${ride.direction === 'to' ? 'sky' : 'peach'}`, 'aria-hidden': 'true' }, (ride.driver?.full_name ?? '?').charAt(0)),
-      el('div', { class: 'meta' }, el('span', { class: 'bs' }, ride.driver?.full_name ?? ''), el('span', { class: 'cap mut' }, 'מסיע'))));
+      el('div', { class: 'meta' }, el('span', { class: 'bs' }, ride.driver?.full_name ?? ''), el('span', { class: 'cap mut' }, 'מסיע')))],
+  });
 }
 
 try {
