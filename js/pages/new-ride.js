@@ -128,6 +128,7 @@ function start(me, content, lists) {
 
   askForm.addEventListener('submit', async (event) => {
     event.preventDefault();
+    if (askButton.disabled) return; // one question at a time
     askNote.textContent = '';
     if (!text.value.trim()) { askNote.textContent = 'כתבו לרידי מה אתם צריכים.'; return; }
     askButton.disabled = true;

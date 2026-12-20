@@ -136,7 +136,9 @@ async function findRide(a, ctx, rerun) {
   if (!shown.length) {
     return reply(withWhen(`עוד אין הסעות פתוחות שמתאימות ל${who}`, a) + '. כשתיפתח הסעה היא תופיע בלשונית "להצטרף להסעה".', link('my-ride.html', 'לניהול ההסעות'));
   }
-  const text = open.length ? withWhen(`מצאתי הסעות ל${who}`, a) + ':' : withWhen(`אין כרגע הסעות פתוחות ל${who}`, a) + '. זה המצב:';
+  const nothing = shown.every((card) => card.state === 'none');
+  const text = open.length ? withWhen(`מצאתי הסעות ל${who}`, a) + ':'
+    : nothing ? withWhen(`אין כרגע הסעות פתוחות ל${who}`, a) + '. זה המצב:' : withWhen(`זה המצב של ${who}`, a) + ':';
   return reply(text, cardList(shown, ctx, entries));
 }
 
@@ -159,7 +161,7 @@ function nextActivity(a, { me, lists, now }) {
   const rows = entries.map((child) => {
     const activity = lists.activities.find((x) => x.id === child.activity_id);
     const date = activity ? activityDates(activity, 2, now)[0] : null;
-    return date ? el('div', { class: 'detail' }, el('span', { class: 'actic', 'aria-hidden': 'true' }, icon(ACTIVITY_ICON[activity.id] ?? 'ball', 24)),
+    return date ? el('div', { class: 'rrow' }, el('span', { class: 'actic', 'aria-hidden': 'true' }, icon(ACTIVITY_ICON[activity.id] ?? 'ball', 24)),
       el('div', { class: 'meta' }, el('span', { class: 'bs' }, `${firstName(child.name)} · חוג ${activity.name}`),
         el('span', { class: 'cap mut' }, `${dayText(date)} · ${activity.start_time}–${activity.end_time}`),
         el('span', { class: 'cap mut' }, `${activity.place}, ${activity.addr}, ${activity.city}`))) : null;
