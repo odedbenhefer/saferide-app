@@ -19,7 +19,7 @@ export function renderShell({ name, role, tone, title, subtitle, wide, me, nav, 
     }, kid.first))) : null;
   document.body.replaceChildren(
     el('div', { class: wide ? 'app wide' : 'app' },
-      el('header', { class: 'hd' },
+      el('header', { class: nav && me ? 'hd has-ridi' : 'hd' },
         el('div', { class: 'hd-top' },
           el('span', { class: 'logo', dir: 'ltr' }, el('span', { class: 'safe' }, 'Safe'), el('span', { class: 'ride' }, 'Ride')),
           nav ? el('a', { class: 'prof-btn', href: me?.role === 'admin' ? 'admin-profile.html' : 'profile.html', 'aria-label': 'הפרופיל שלי' }, icon('person')) : null),
@@ -45,9 +45,9 @@ export function showLoadError() {
 
 // Ridi's small intro bubble under the user in the header. A driving parent gets to the ride form, where Ridi fills it in.
 function ridiRow(me) {
-  const face = el('span', { class: 'ridi' }, ridi(34));
+  const face = el('span', { class: 'ridi' }, ridi(44));
   const say = el('span', { class: 'ridi-say' }, el('b', {}, 'אני רידי,'), el('br'), 'סוכן ה-AI החכם שלך');
   return me.can_drive
-    ? el('a', { class: 'ridi-row', href: 'new-ride.html', 'aria-label': 'רידי, סוכן ה-AI. פתיחת הסעה בעזרת רידי' }, say, face)
-    : el('div', { class: 'ridi-row' }, say, face);
+    ? el('a', { class: 'ridi-row', href: 'new-ride.html', 'aria-label': 'רידי, סוכן ה-AI. פתיחת הסעה בעזרת רידי' }, face, say)
+    : el('div', { class: 'ridi-row' }, face, say);
 }
