@@ -263,7 +263,7 @@ fieldset.dirbox.plain { display: flex; flex-direction: column; gap: var(--space-
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* the loading screen: Ridi, the logo and the slogan, on the purple of the header */
-.splash { position: fixed; inset: 0; z-index: 100; background: var(--brand-header); color: var(--on-header); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-4); padding: var(--space-6); text-align: center; transition: opacity .35s ease; }
+.splash { position: fixed; top: 0; bottom: 0; left: 50%; transform: translateX(-50%); width: min(100%, 430px); box-sizing: border-box; z-index: 100; background: var(--brand-header); color: var(--on-header); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-4); padding: var(--space-6); text-align: center; transition: opacity .35s ease; }
 .splash.out { opacity: 0; pointer-events: none; }
 .splash-ridi { width: 120px; height: 120px; animation: ridi-bob 1.3s ease-in-out infinite; }
 .splash-word { font: 800 34px/40px var(--display); letter-spacing: -.5px; margin-top: var(--space-2); }
