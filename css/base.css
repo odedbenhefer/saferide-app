@@ -392,7 +392,7 @@ h1.t2.ridi-title { display: flex; align-items: center; justify-content: space-be
 
 /* cards that fold: a small arrow at the end of the head, as on the home cards */
 .fold-top { cursor: pointer; }
-.fold-btn { flex: none; width: 40px; height: 40px; border: 0; background: transparent; border-radius: var(--r-full); cursor: pointer; }
+.fold-btn { flex: none; width: 30px; height: 40px; margin-inline-start: -6px; border: 0; background: transparent; border-radius: var(--r-full); cursor: pointer; }
 .fold-btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .fold-body { display: flex; flex-direction: column; gap: var(--space-4); }
 .fold-body[hidden], .ridecard [hidden] { display: none; }
