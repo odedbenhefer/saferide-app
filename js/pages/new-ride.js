@@ -55,7 +55,7 @@ function start(me, content, lists) {
   const direction = el('select', { class: 'in', id: 'direction', name: 'direction' },
     option('', 'בחרו'), option('to', directionName('to')), option('from', directionName('from')));
   const date = el('input', { class: 'in', id: 'date', name: 'date', type: 'date', min: todayInJerusalem() });
-  const time = el('input', { class: 'in', id: 'time', name: 'time', type: 'time' });
+  const time = el('input', { id: 'time', name: 'time', type: 'hidden' }); // HH:MM, 24 hours; chosen in the sheet below
   const area = el('select', { class: 'in', id: 'area', name: 'area' },
     option('', 'בחרו'), areas.map((a) => option(a.id, a.name)));
   const seats = el('input', { class: 'in', id: 'seats', name: 'seats', type: 'number', min: 1, max: 8, inputmode: 'numeric' });
@@ -112,6 +112,50 @@ function start(me, content, lists) {
   seats.box = stepper;
   date.box = datePick;
 
+  // The time is always 24 hours (the phone's own time field writes AM/PM): a sheet with the hours and the minutes as buttons.
+  const pad = (value) => String(value).padStart(2, '0');
+  const timeText = el('span', { class: 'date-text empty' }, 'HH:MM');
+  const timeField = el('button', { type: 'button', class: 'date-field time-field', 'aria-haspopup': 'dialog', onclick: () => openTime() }, timeText, icon('clock', 22));
+  time.box = timeField;
+  time.sync = () => {
+    timeText.textContent = time.value || 'HH:MM';
+    timeText.classList.toggle('empty', !time.value);
+  };
+  let pickedHour = null;
+  let pickedMinute = 0;
+  const hourButtons = Array.from({ length: 24 }, (_, hour) => el('button', { type: 'button', class: 'choice sm', onclick: () => { pickedHour = hour; paint(); } }, pad(hour)));
+  const minuteButtons = Array.from({ length: 12 }, (_, i) => el('button', { type: 'button', class: 'choice sm', onclick: () => { pickedMinute = i * 5; paint(); } }, pad(i * 5)));
+  const timeShown = el('p', { class: 'time-shown' });
+  const timeOk = el('button', { type: 'button', class: 'btn primary block', onclick: () => {
+    time.value = `${pad(pickedHour)}:${pad(pickedMinute)}`;
+    time.dispatchEvent(new Event('input', { bubbles: true }));
+    closeTime();
+  } }, 'אישור');
+  const paint = () => {
+    hourButtons.forEach((b, hour) => b.setAttribute('aria-pressed', String(hour === pickedHour)));
+    minuteButtons.forEach((b, i) => b.setAttribute('aria-pressed', String(i * 5 === pickedMinute)));
+    timeShown.textContent = pickedHour === null ? 'בחרו שעה' : `${pad(pickedHour)}:${pad(pickedMinute)}`;
+    timeOk.disabled = pickedHour === null;
+  };
+  const closeTime = () => { timeSheet.hidden = true; timeField.focus(); };
+  const timeSheet = el('div', { class: 'sheet-bk', hidden: true, onclick: (event) => { if (event.target === timeSheet) closeTime(); } },
+    el('div', { class: 'menu', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'בחירת שעה' },
+      el('div', { class: 'menu-hd' }, el('h2', { class: 't2' }, 'באיזו שעה?'),
+        el('button', { type: 'button', class: 'menu-x', 'aria-label': 'סגירה', onclick: closeTime }, icon('x', 22))),
+      timeShown,
+      el('p', { class: 'bs' }, 'שעה'), el('div', { class: 'time-grid', dir: 'ltr' }, hourButtons),
+      el('p', { class: 'bs' }, 'דקות'), el('div', { class: 'time-grid', dir: 'ltr' }, minuteButtons),
+      timeOk));
+  document.querySelector('.app').append(timeSheet);
+  document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !timeSheet.hidden) closeTime(); });
+  function openTime() {
+    const [hour, minute] = (time.value || '').split(':').map(Number);
+    pickedHour = Number.isInteger(hour) ? hour : null;
+    pickedMinute = Number.isInteger(minute) ? minute : 0;
+    paint();
+    timeSheet.hidden = false;
+  }
+
   const dayHint = el('p', { class: 'cap mut' });
   const childLine = el('p', { class: 'bsm' });
   const saveNote = el('p', { class: 'err', role: 'alert' });
@@ -120,7 +164,7 @@ function start(me, content, lists) {
   const rideForm = el('form', { class: 'card', hidden: true, novalidate: true },
     el('h2', { class: 't3' }, 'בדקו ותקנו'),
     field('activity', 'חוג', choices(activity, 3), 'ball'), field('direction', 'כיוון', choices(direction, 2), 'car'),
-    field('date', 'תאריך', datePick, 'cal'), dayHint, field('time', 'שעה', time, 'clock'), areaField,
+    field('date', 'תאריך', datePick, 'cal'), dayHint, field('time', 'שעה', el('div', {}, timeField, time), 'clock'), areaField,
     field('seats', 'מקומות ברכב', stepper, 'users'), childLine, saveNote, saveButton);
 
   const mark = (key, isMissing) => {
@@ -134,7 +178,7 @@ function start(me, content, lists) {
   const refresh = () => {
     areaField.querySelector('label span').textContent = areaTitle(direction.value);
     dayHint.textContent = date.value ? hebrewDate(date.value) : '';
-    [activity, direction, area, date].forEach((control) => control.sync?.());
+    [activity, direction, area, date, time].forEach((control) => control.sync?.());
     const child = childFor(activity.value);
     const total = Number(seats.value);
     childLine.textContent = child && total >= 2 ? `מקום תפוס: ${child.name} · מקומות פנויים: ${total - 1}`
@@ -153,7 +197,7 @@ function start(me, content, lists) {
     if (!activity.value) activity.value = me.activity_id;
     direction.value = found.direction ?? '';
     date.value = found.date ?? '';
-    time.value = found.time ?? '';
+    time.value = (found.time ?? '').slice(0, 5);
     area.value = found.area_id ?? '';
     seats.value = found.seats ?? '';
     Object.keys(controls).forEach((key) => mark(key, missing.includes(key)));

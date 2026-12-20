@@ -365,3 +365,10 @@ h1.t2.ridi-title { display: flex; align-items: center; justify-content: space-be
 .date-field input.in { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; padding: 0; }
 .date-field:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
 .date-pick.bad .date-field { border-color: var(--no-fg); }
+
+/* the time: 24 hours, chosen in a sheet */
+.time-field { width: 100%; cursor: pointer; font: inherit; color: inherit; }
+.time-field.bad { border-color: var(--no-fg); }
+.time-shown { margin: 0; text-align: center; font: 800 32px/40px var(--sans); direction: ltr; }
+.time-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.choice.sm { min-height: 44px; padding: 4px; font-size: 16px; border-radius: 14px; }
