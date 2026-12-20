@@ -8,6 +8,8 @@ import { buildReply, suggestions } from '../agent-reply.js';
 import { el, icon, ridi } from '../dom.js';
 import { isPast, todayInJerusalem, weekdayOf } from '../../shared/dates.js';
 
+// open-ride.html: the ride form on its own, filled by hand. new-ride.html: Ridi, who fills the same form from a sentence.
+const MANUAL = document.body.dataset.mode === 'manual';
 const MAX_TEXT = 300;
 const NOT_LOADED = 'לא הצלחתי לטעון את הנתונים. נסו שוב.';
 const DAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
@@ -219,12 +221,24 @@ function start(me, content, lists) {
       line(areaTitle(ride.direction), areaName(ride.area_id)),
       child && line('מקום תפוס', child.name),
       line('מקומות פנויים', String(ride.seats_free)),
-      el('a', { class: 'btn secondary block', href: 'new-ride.html' }, 'פתיחת הסעה נוספת'));
+      el('a', { class: 'btn secondary block', href: MANUAL ? 'open-ride.html' : 'new-ride.html' }, 'פתיחת הסעה נוספת'));
     content.replaceChildren(card, el('a', { class: 'btn secondary block', href: 'home.html' }, 'חזרה לבית'));
     card.focus();
   }
 
-  content.append(askForm, ...(tips ? [tips] : []), answers, rideForm);
+  if (MANUAL) {
+    if (!me.can_drive) {
+      content.append(el('section', { class: 'card' }, el('p', { class: 'mut' }, 'עוד לא מורשים להסיע. מנהל החוג צריך לאשר את הרישיון, הביטוח ובדיקת הרקע.')));
+      return;
+    }
+    rideForm.querySelector('h2').textContent = 'פרטי ההסעה';
+    rideForm.hidden = false;
+    activity.value = me.activity_id && activities.some((a) => a.id === me.activity_id) ? me.activity_id : activities[0]?.id;
+    refresh();
+    content.append(rideForm);
+  } else {
+    content.append(askForm, ...(tips ? [tips] : []), answers, rideForm);
+  }
 
   // opened from a card that has no ride yet: the activity and the date arrive filled in
   const params = new URLSearchParams(location.search);
@@ -240,10 +254,13 @@ function start(me, content, lists) {
 try {
   const me = await requireSession('parent');
   const lists = await loadLists();
-  const content = renderShell({ name: me.full_name, role: me.can_drive ? 'הורה מסיע' : 'הורה', tone: me.can_drive ? 'sky' : 'aqua', title: 'אני רידי, סוכן ה-AI החכם שלך', me, nav: 'rides', noRidi: true });
-  const title = document.querySelector('.pgttl h1');
-  title?.classList.add('ridi-title');
-  title?.append(el('span', { class: 'ridi ridi-mini' }, ridi(30)));
+  const content = renderShell({ name: me.full_name, role: me.can_drive ? 'הורה מסיע' : 'הורה', tone: me.can_drive ? 'sky' : 'aqua',
+    title: MANUAL ? 'פתיחת הסעה' : 'אני רידי, סוכן ה-AI החכם שלך', me, nav: 'rides', noRidi: !MANUAL });
+  if (!MANUAL) {
+    const title = document.querySelector('.pgttl h1');
+    title?.classList.add('ridi-title');
+    title?.append(el('span', { class: 'ridi ridi-mini' }, ridi(30)));
+  }
   start(me, content, lists);
 } catch {
   showLoadError();

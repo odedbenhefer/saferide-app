@@ -98,7 +98,7 @@ export function renderCard(card, { lists, me, showChild, openByDefault }) {
         : el('div', {}, el('button', { type: 'button', class: 'btn block', disabled: true }, 'בקשת הצטרפות'),
           el('p', { class: 'bsm help', role: 'status' }, can.why)));
   } else {
-    const prefill = `new-ride.html?activity=${encodeURIComponent(card.activity.id)}&date=${card.date}`;
+    const prefill = `open-ride.html?activity=${encodeURIComponent(card.activity.id)}&date=${card.date}`;
     body.append(
       el('p', { class: 'mut' }, 'אין עדיין הסעות. כשתיפתח הסעה היא תופיע כאן.'),
       me.can_drive

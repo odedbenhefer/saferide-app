@@ -20,7 +20,7 @@ function sheetOptions(me) {
   const message = (href) => opt('a', { href }, 'edit', 'כתיבת הודעה', 'פרסום הודעה בלוח ההודעות השיתופי');
   if (me.role === 'admin') return [message('admin-msgs.html?focus=1')];
   const ride = me.can_drive
-    ? opt('a', { href: 'new-ride.html' }, 'car', 'פתיחת הסעה', 'ספרו לרידי מתי ולאן נוסעים')
+    ? opt('a', { href: 'open-ride.html' }, 'car', 'פתיחת הסעה', 'מילוי פרטי ההסעה: חוג, יום, שעה ואזור')
     : opt('div', { class: 'opt off', 'aria-disabled': 'true' }, 'car', 'פתיחת הסעה', 'עוד לא מורשים להסיע');
   return [ride, message('notifs.html?tab=talk&focus=1')];
 }

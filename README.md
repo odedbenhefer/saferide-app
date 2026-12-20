@@ -5,7 +5,7 @@
 
 ## מצב: כל 7 ה-Milestones אושרו (20.12.2026). המוצר מוכן להצגה
 
-המסכים: `index.html` (כניסה), `home.html` (בית: כרטיסי חוג), `my-ride.html` (ניהול הסעות), `notifs.html` (התראות), `profile.html` (פרופיל), `new-ride.html` (פתיחת הסעה), `request.html` (בקשת הצטרפות), `child.html` (השיבוץ של הילד), `admin.html` (אימות הורים), `child.html`. העיצוב לפי design_system_v1020.
+המסכים: `index.html` (כניסה), `home.html` (בית: כרטיסי חוג), `my-ride.html` (ניהול הסעות), `notifs.html` (התראות), `profile.html` (פרופיל), `open-ride.html` (פתיחת הסעה, טופס ידני; נפתח מכפתור +), `new-ride.html` (רידי, סוכן ה-AI; נפתח מכפתור רידי), `request.html` (בקשת הצטרפות), `child.html` (השיבוץ של הילד), `admin.html` (אימות הורים), `child.html`. העיצוב לפי design_system_v1020.
 
 אתר: https://odedbenhefer.github.io/saferide-app/ · שרת: https://saferide-app-iota.vercel.app
 
