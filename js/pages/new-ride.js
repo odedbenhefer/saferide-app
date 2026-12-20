@@ -185,7 +185,8 @@ try {
   if (!me.can_drive) location.replace('home.html');
   else {
     const [activities, areas] = await Promise.all([load('data/activities.json'), load('data/areas.json')]);
-    const content = renderShell({ name: me.full_name, role: 'הורה מסיע', tone: 'sky', title: 'אני רידי, הסוכן ה-AI החכם שלך', me, nav: 'rides', noRidi: true });
+    const content = renderShell({ name: me.full_name, role: 'הורה מסיע', tone: 'sky', title: 'אני רידי, סוכן ה-AI החכם שלך', me, nav: 'rides', noRidi: true });
+    document.querySelector('.pgttl h1')?.classList.add('ridi-title');
     start(me, content, activities, areas);
   }
 } catch {

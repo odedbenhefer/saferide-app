@@ -300,3 +300,6 @@ button.opt { font: inherit; }
 .send-fab.busy { animation: send-pulse 1s ease-in-out infinite; }
 @keyframes send-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
 @media (prefers-reduced-motion: reduce) { .send-fab.busy { animation: none; opacity: .6; } }
+
+/* the title of the Ridi screen is a little smaller than the other screen titles */
+h1.t2.ridi-title { font-size: 19px; line-height: 26px; }
