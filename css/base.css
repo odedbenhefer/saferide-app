@@ -80,7 +80,7 @@ select.in { appearance: auto; }
 h2.done { font: 800 19px/24px var(--display); }
 
 /* M4: header profile button, child filter, bottom bar, tabs, activity cards */
-.prof-btn { width: 44px; height: 44px; border-radius: var(--r-full); display: inline-flex; align-items: center; justify-content: center; background: rgba(255,255,255,.14); color: var(--on-header); }
+.prof-btn { border: 0; cursor: pointer; width: 44px; height: 44px; border-radius: var(--r-full); display: inline-flex; align-items: center; justify-content: center; background: rgba(255,255,255,.14); color: var(--on-header); }
 .kids { display: flex; gap: var(--space-2); flex-wrap: wrap; margin-top: var(--space-3); }
 .kid { min-height: 36px; padding: 0 14px; border-radius: var(--r-full); border: 1.5px solid rgba(255,255,255,.35); background: transparent; color: var(--on-header); font: 500 14px/20px var(--sans); cursor: pointer; }
 .kid[aria-pressed="true"] { background: var(--on-header); color: var(--brand-header); border-color: var(--on-header); font-weight: 700; }
@@ -277,3 +277,10 @@ fieldset.dirbox.plain { display: flex; flex-direction: column; gap: var(--space-
 @keyframes ridi-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
 @keyframes splash-dot { 0%, 80%, 100% { opacity: .3; transform: scale(.8); } 40% { opacity: 1; transform: scale(1.15); } }
 @media (prefers-reduced-motion: reduce) { .splash-ridi, .splash-dots i { animation: none; } }
+
+/* profile: detail rows, the activities of a child, the profile button as a button */
+button.opt { font: inherit; }
+.detail { display: flex; align-items: center; gap: var(--space-2); font: 500 16px/24px var(--display); }
+.detail .ic { color: var(--ink-muted); flex: none; }
+.act-line { display: flex; align-items: center; gap: var(--space-3); padding-top: var(--space-3); margin-top: var(--space-3); border-top: 1.5px solid var(--line); }
+.act-line .grow { display: flex; flex-direction: column; gap: 2px; }

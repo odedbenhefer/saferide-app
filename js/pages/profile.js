@@ -7,13 +7,23 @@ import { withStoredPhotos, uploadMyPhoto } from '../avatars.js';
 import { client } from '../supabase.js';
 import { weekdayOf, weekStart, todayInJerusalem } from '../../shared/dates.js';
 import { distinctChildren } from '../children.js';
+import { ACTIVITY_ICON } from '../cards.js';
+import { loadPhone, contactCard, editCard, takeSavedNotice } from '../contact.js';
 
-function childCards(children, { activityName, areaName }) {
-  return distinctChildren(children).map(({ name, entries }) => el('section', { class: 'card' }, el('div', { class: 'row' },
-    el('span', { class: 'av blush big', 'aria-hidden': 'true' }, name.charAt(0)),
-    el('div', {},
-      el('div', { class: 't3' }, name),
-      el('div', { class: 'bsm mut' }, `${entries.map((c) => activityName[c.activity_id] ?? c.activity_id).join(', ')} · ${areaName[entries[0].area_id] ?? ''}`)))));
+const activityLine = (activity) => `יום ${hebrewDay(activity.weekday)} · ${activity.start_time}–${activity.end_time}`;
+
+// A child with every activity it is registered in: the day, the hours, the place, and the pick-up area.
+function childCards(children, { activities, activityName, areaName }) {
+  return distinctChildren(children).map(({ name, entries }) => el('section', { class: 'card' },
+    el('div', { class: 'row' }, el('span', { class: 'av blush big', 'aria-hidden': 'true' }, name.charAt(0)),
+      el('div', {}, el('div', { class: 't3' }, name), el('div', { class: 'bsm mut' }, `אזור איסוף: ${areaName[entries[0].area_id] ?? ''}`))),
+    ...entries.map((child) => {
+      const activity = activities.find((a) => a.id === child.activity_id);
+      return el('div', { class: 'act-line' }, el('span', { class: 'actic', 'aria-hidden': 'true' }, icon(ACTIVITY_ICON[child.activity_id] ?? 'ball', 24)),
+        el('div', { class: 'grow' }, el('div', { class: 'bs' }, `חוג ${activityName[child.activity_id] ?? child.activity_id}`),
+          activity ? el('div', { class: 'cap mut' }, activityLine(activity)) : null,
+          activity ? el('div', { class: 'cap mut' }, `${activity.place}, ${activity.addr}, ${activity.city}`) : null));
+    })));
 }
 
 const HISTORY_STATUS = { cancelled: ['no', 'x', 'בוטלה'], completed: ['ok', 'check', 'הושלמה'], open: ['none', 'minus', 'עברה'], full: ['none', 'minus', 'עברה'] };
@@ -78,20 +88,27 @@ function identityCard(me, activityName) {
 try {
   const me = await requireSession('parent');
   const lists = await loadLists();
+  const activity = lists.activityName[me.activity_id] ?? me.activity_id;
+  let phone = null;
+  try { phone = await loadPhone(); } catch { /* the card says it could not load */ }
   const content = renderShell({
     name: me.full_name, role: me.can_drive ? 'הורה מסיע' : 'הורה', tone: me.can_drive ? 'sky' : 'aqua', title: 'הפרופיל שלי',
-    subtitle: `חוג ${lists.activityName[me.activity_id] ?? me.activity_id}`, me, nav: 'profile', signOutButton: true,
+    subtitle: `חוג ${activity}`, me, nav: 'profile', signOutButton: true,
     back: { href: 'home.html', label: 'חזרה לבית' },
   });
-  content.append(
-    identityCard(me, lists.activityName[me.activity_id] ?? me.activity_id),
-    el('div', { class: 'stack' }, el('h2', { class: 'sec-t' }, distinctChildren(me.children).length > 1 ? 'הילדים שלי' : 'הילד שלי'),
-      ...(me.children.length ? childCards(me.children, lists) : [el('section', { class: 'card' }, el('p', { class: 'mut' }, 'אין ילד משויך'))])));
+  const saved = takeSavedNotice();
+  const identity = identityCard(me, activity);
+  const kids = el('div', { class: 'stack' }, el('h2', { class: 'sec-t' }, distinctChildren(me.children).length > 1 ? 'הילדים והחוגים שלהם' : 'הילד והחוגים שלו'),
+    ...(me.children.length ? childCards(me.children, lists) : [el('section', { class: 'card' }, el('p', { class: 'mut' }, 'אין ילד משויך'))]));
+  const history = el('div', {});
+  const view = () => content.replaceChildren(...[saved, identity, contactCard(phone, edit), kids, history].filter(Boolean));
+  const edit = () => content.replaceChildren(identity, editCard(me, phone, lists.activityName, view));
+  view();
   if (me.can_drive) {
     try {
-      content.append(await historySection(me, lists));
+      history.append(await historySection(me, lists));
     } catch {
-      content.append(el('p', { class: 'err', role: 'alert' }, 'לא הצלחנו לטעון את היסטוריית ההסעות.'));
+      history.append(el('p', { class: 'err', role: 'alert' }, 'לא הצלחנו לטעון את היסטוריית ההסעות.'));
     }
   }
 } catch {

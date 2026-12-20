@@ -57,6 +57,7 @@ const ICONS = {
   sliders: [['path',{d:'M4 7h9M17 7h3M4 17h3M11 17h9'}],['circle',{cx:'15',cy:'7',r:'2'}],['circle',{cx:'9',cy:'17',r:'2'}]],
   key: [['circle',{cx:'8',cy:'15',r:'4'}],['path',{d:'M11 12l9-9M16 7l3 3M14 9l2 2'}]],
   upload: [['path',{d:'M12 16V4M7 9l5-5 5 5M5 20h14'}]],
+  logout: [['path',{d:'M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4'}],['path',{d:'M16 8l4 4-4 4M20 12H9'}]],
   grid: [['rect',{x:'4',y:'4',width:'7',height:'7',rx:'2'}],['rect',{x:'13',y:'4',width:'7',height:'7',rx:'2'}],['rect',{x:'4',y:'13',width:'7',height:'7',rx:'2'}],['rect',{x:'13',y:'13',width:'7',height:'7',rx:'2'}]],
   person: [['circle',{cx:'12',cy:'8',r:'4'}],['path',{d:'M4 20c0-4 3.6-6 8-6s8 2 8 6'}]],
   close: [['path',{d:'M6 6l12 12M18 6L6 18'}]],

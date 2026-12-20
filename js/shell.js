@@ -35,7 +35,7 @@ export function renderShell({ name, role, tone, title, kick, heading, subtitle, 
       el('header', { class: nav && me ? 'hd has-ridi' : 'hd' },
         el('div', { class: 'hd-top' },
           el('span', { class: 'logo', dir: 'ltr' }, el('span', { class: 'safe' }, 'Safe'), el('span', { class: 'ride' }, 'Ride')),
-          nav ? el('a', { class: 'prof-btn', href: me?.role === 'admin' ? 'admin-profile.html' : 'profile.html', 'aria-label': 'הפרופיל שלי' }, icon('person')) : null),
+          nav && me ? profileButton(me, name) : el('span')),
         el('div', { class: 'who' }, kickLine, el('div', { class: 't1' }, bigLine)),
         filter,
         nav && me ? ridiRow(me) : null),
@@ -47,6 +47,26 @@ export function renderShell({ name, role, tone, title, kick, heading, subtitle, 
           el('button', { type: 'button', class: 'btn secondary block', onclick: signOut }, 'יציאה')) : null)));
   if (nav && me) mountNav(nav, me);
   return content;
+}
+
+// The profile button of the header opens a small sheet with two options: the details of the user, and signing out.
+function profileButton(me, name) {
+  const close = () => { sheet.hidden = true; button.focus(); };
+  const opt = (tag, props, iconName, title, sub) => el(tag, { class: 'opt', ...props }, el('span', { class: 'actic', 'aria-hidden': 'true' }, icon(iconName, 26)),
+    el('span', { class: 'grow' }, el('span', { class: 'bs' }, title), el('span', { class: 'cap mut' }, sub)));
+  const details = me.role === 'admin' ? 'admin-profile.html' : 'profile.html';
+  const sheet = el('div', { class: 'sheet-bk', hidden: true, onclick: (event) => { if (event.target === sheet) close(); } },
+    el('div', { class: 'menu', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'הפרופיל שלי' },
+      el('div', {}, el('h2', { class: 't2' }, name), el('p', { class: 'bsm mut' }, me.role === 'admin' ? 'מנהל החוג' : me.can_drive ? 'הורה מסיע' : 'הורה')),
+      el('div', { class: 'opts' },
+        opt('a', { href: details }, 'user', 'הפרטים שלי', me.role === 'admin' ? 'פרטים אישיים ועריכה' : 'פרטים אישיים, ילדים, חוגים ועריכה'),
+        opt('button', { type: 'button', onclick: signOut }, 'logout', 'יציאה', 'התנתקות מהמשתמש')),
+      el('button', { type: 'button', class: 'btn secondary block', onclick: close }, 'סגירה')));
+  const button = el('button', { type: 'button', class: 'prof-btn', 'aria-label': 'הפרופיל שלי', 'aria-haspopup': 'dialog',
+    onclick: () => { sheet.hidden = false; sheet.querySelector('a.opt').focus(); } }, icon('person'));
+  document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !sheet.hidden) close(); });
+  queueMicrotask(() => document.querySelector('.app')?.append(sheet));
+  return button;
 }
 
 export function showLoadError() {
