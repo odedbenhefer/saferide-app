@@ -1,6 +1,6 @@
 // The bottom bar and the "+" sheet. Parents: home, ride management, notifications. The manager: overview, rides, messages.
 import { el, icon } from './dom.js';
-import { countNew, CHANGED } from './alerts.js';
+import { countNew, CHANGED, bell, BELL_SET } from './alerts.js';
 
 const PARENT_ITEMS = [
   { id: 'home', label: 'בית', href: 'home.html', icon: 'home' },
@@ -53,6 +53,7 @@ function addBadge(me, item, link) {
     if (last?.uid === me.id) show(last.total);
   } catch { /* no cached number */ }
   const refresh = async () => {
+    if (bell.locked) return;
     try {
       const { total } = await countNew(me);
       show(total);
@@ -61,6 +62,7 @@ function addBadge(me, item, link) {
   };
   refresh();
   window.addEventListener(CHANGED, refresh);
+  window.addEventListener(BELL_SET, (event) => show(event.detail));
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
   setInterval(() => { if (!document.hidden) refresh(); }, 60000);
 }

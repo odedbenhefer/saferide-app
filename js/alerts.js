@@ -88,3 +88,8 @@ export async function countBoard(me) {
   const rows = await latestMessages();
   return rows.filter((m) => m.author_id !== me.id && m.created_at > since && (me.role === 'admin' || !m.activity_id || (me.children ?? []).some((c) => c.activity_id === m.activity_id))).length;
 }
+
+// On the notifications screen the bell shows the numbers of its two tabs (what is on the screen), not the unread count that falls as soon as a tab opens.
+export const bell = { locked: false };
+export const BELL_SET = 'saferide:bell';
+export const setBell = (total) => window.dispatchEvent(new CustomEvent(BELL_SET, { detail: total }));

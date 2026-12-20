@@ -11,7 +11,7 @@ import { requestState, REQUEST_TEXT } from '../../shared/rules.js';
 import { requestRow } from '../cards.js';
 import { pendingBlock, waitingFor } from '../driver.js';
 import { visibleEntries } from '../children.js';
-import { approvedByDriver, approvedKey, waitingKey, readSeen, countBoard, markAlertsSeen, markBoardRead } from '../alerts.js';
+import { approvedByDriver, approvedKey, waitingKey, readSeen, countBoard, markAlertsSeen, markBoardRead, bell, setBell } from '../alerts.js';
 import { weekdayOf, todayInJerusalem } from '../../shared/dates.js';
 
 // the head of a notification card: icon square, title and the line under it (as in the prototype)
@@ -28,6 +28,7 @@ function approvedCard(request, me, lists) {
     el('p', { class: 'sub-state' }, REQUEST_TEXT[state]));
 }
 
+bell.locked = true; // the bell follows the tabs of this screen
 try {
   const me = await requireSession('parent');
   const lists = await loadLists();
@@ -97,6 +98,7 @@ try {
       shown = id;
       current = id;
       seen();
+      setBell(fresh.alerts + fresh.talk);
     });
     content.replaceChildren(view.node);
   };
