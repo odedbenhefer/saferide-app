@@ -426,16 +426,13 @@ export async function buildReply(a, { me, lists, rerun, now = new Date() }) {
 }
 
 // Sentences the parent can tap, made from the parent's own children and activities.
+// Six buttons under the text field: the things used most, chosen so that together they show what Ridi does (the day, finding a ride,
+// a child, the board, the requests of a driver, how the app works). No scrolling: they wrap into two columns on the phone.
 export function suggestions(me, lists) {
-  const list = [];
-  const kids = distinctChildren(me.children);
-  const first = me.children[0];
-  const activity = first ? lists.activities.find((x) => x.id === first.activity_id) : null;
-  list.push('מה יש לי מחר?');
-  if (me.can_drive && activity) list.push('אילו הסעות אני מסיע השבוע?', `מי נוסע איתי ביום ${hebrewDay(activity.weekday)}?`);
-  if (first && activity) list.push(`צריך הסעה ל${firstName(first.name)} ביום ${hebrewDay(activity.weekday)}`, `מי המסיע של ${firstName(first.name)}?`);
-  if (kids.length) list.push(`${kids[0].first} הגיע?`, `מה המצב של ${kids[0].first}?`);
-  list.push('מה חדש בלוח ההודעות?', 'תודיע שאני מאחר 10 דקות', 'איך מבקשים הצטרפות?');
-  if (me.can_drive) list.push('יש בקשות שממתינות לי?', 'האם אני מאושר להסיע?', 'דווח שהגענו בבטחה');
-  return list;
+  const kid = distinctChildren(me.children)[0];
+  const list = ['מה יש לי מחר?'];
+  if (kid) list.push(`צריך הסעה ל${kid.first}`, `${kid.first} הגיע?`);
+  list.push(me.can_drive ? 'יש בקשות שממתינות לי?' : 'מי המסיע של הילד?');
+  list.push('מה חדש בלוח ההודעות?', 'איך מבקשים הצטרפות?');
+  return list.filter((text) => !text.includes('של הילד') || !kid);
 }
