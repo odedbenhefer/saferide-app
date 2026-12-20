@@ -6,7 +6,7 @@ import { renderShell, showLoadError } from '../shell.js';
 import { loadLists } from '../lists.js';
 import { buildReply, suggestions } from '../agent-reply.js';
 import { el, icon, ridi } from '../dom.js';
-import { isPast, todayInJerusalem, weekdayOf } from '../../shared/dates.js';
+import { isPast, todayInJerusalem, weekdayOf, addDays } from '../../shared/dates.js';
 
 // open-ride.html: the ride form on its own, filled by hand. new-ride.html: Ridi, who fills the same form from a sentence.
 const MANUAL = document.body.dataset.mode === 'manual';
@@ -61,20 +61,64 @@ function start(me, content, lists) {
   const seats = el('input', { class: 'in', id: 'seats', name: 'seats', type: 'number', min: 1, max: 8, inputmode: 'numeric' });
   const controls = { direction, date, time, area_id: area, seats };
 
+  // On a phone a choice is a row of buttons, not a drop-down: the select stays hidden as the value and the buttons set it.
+  const choices = (select, columns) => {
+    const box = el('div', { class: `choices c${columns}`, role: 'group' });
+    const sync = () => box.querySelectorAll('.choice').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.value === select.value)));
+    for (const o of [...select.options].filter((x) => x.value)) {
+      box.append(el('button', { type: 'button', class: 'choice', 'data-value': o.value, onclick: () => {
+        select.value = o.value;
+        select.dispatchEvent(new Event('input', { bubbles: true }));
+        sync();
+      } }, o.textContent));
+    }
+    select.hidden = true;
+    box.append(select);
+    select.sync = sync;
+    select.box = box;
+    sync();
+    return box;
+  };
+  // the day: quick buttons for the next days, and the calendar for any other day
+  const quickDays = el('div', { class: 'choices c3' });
+  const dayButtons = [0, 1, 2].map((plus) => {
+    const iso = addDays(todayInJerusalem(), plus);
+    return el('button', { type: 'button', class: 'choice', 'data-value': iso, onclick: () => {
+      date.value = iso;
+      date.dispatchEvent(new Event('input', { bubbles: true }));
+    } }, plus === 0 ? 'היום' : plus === 1 ? 'מחר' : `יום ${DAYS[weekdayOf(iso)]}`);
+  });
+  quickDays.append(...dayButtons);
+  const datePick = el('div', { class: 'date-pick' }, quickDays, date);
+  date.sync = () => dayButtons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.value === date.value)));
+  // the number of seats: a stepper, because it is a small number and not free text
+  const step = (by) => {
+    const next = Math.min(8, Math.max(1, (Number(seats.value) || (by > 0 ? 0 : 2)) + by));
+    seats.value = String(next);
+    seats.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+  const stepper = el('div', { class: 'stepper' },
+    el('button', { type: 'button', class: 'step', 'aria-label': 'פחות מקומות', onclick: () => step(-1) }, icon('minus', 22)),
+    seats,
+    el('button', { type: 'button', class: 'step', 'aria-label': 'עוד מקום', onclick: () => step(1) }, icon('plus', 22)));
+  seats.box = stepper;
+  date.box = quickDays;
+
   const dayHint = el('p', { class: 'cap mut' });
   const childLine = el('p', { class: 'bsm' });
   const saveNote = el('p', { class: 'err', role: 'alert' });
   const saveButton = el('button', { type: 'submit', class: 'btn primary block' }, 'אישור ושמירה');
-  const areaField = field('area', 'אזור', area, 'pin');
+  const areaField = field('area', 'אזור', choices(area, 2), 'pin');
   const rideForm = el('form', { class: 'card', hidden: true, novalidate: true },
     el('h2', { class: 't3' }, 'בדקו ותקנו'),
-    field('activity', 'חוג', activity, 'ball'), field('direction', 'כיוון', direction, 'car'),
-    field('date', 'תאריך', date, 'cal'), dayHint, field('time', 'שעה', time, 'clock'), areaField,
-    field('seats', 'מקומות ברכב', seats, 'users'), childLine, saveNote, saveButton);
+    field('activity', 'חוג', choices(activity, 3), 'ball'), field('direction', 'כיוון', choices(direction, 2), 'car'),
+    field('date', 'תאריך', datePick, 'cal'), dayHint, field('time', 'שעה', time, 'clock'), areaField,
+    field('seats', 'מקומות ברכב', stepper, 'users'), childLine, saveNote, saveButton);
 
   const mark = (key, isMissing) => {
     const control = controls[key];
     control.classList.toggle('bad', isMissing);
+    control.box?.classList.toggle('bad', isMissing);
     rideForm.querySelector(`#${control.id}-missing`).textContent = isMissing ? `חסר: ${NAMES[key]}` : '';
   };
 
@@ -82,6 +126,7 @@ function start(me, content, lists) {
   const refresh = () => {
     areaField.querySelector('label span').textContent = areaTitle(direction.value);
     dayHint.textContent = date.value ? hebrewDate(date.value) : '';
+    [activity, direction, area, date].forEach((control) => control.sync?.());
     const child = childFor(activity.value);
     const total = Number(seats.value);
     childLine.textContent = child && total >= 2 ? `מקום תפוס: ${child.name} · מקומות פנויים: ${total - 1}`

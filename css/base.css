@@ -338,3 +338,21 @@ h1.t2.ridi-title { display: flex; align-items: center; justify-content: space-be
 .bnav-ic { position: relative; display: inline-flex; }
 .bnav-badge { position: absolute; top: -7px; right: -11px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: var(--r-full); background: var(--tab-line); color: #fff; border: 2px solid var(--card); font: 700 11px/16px var(--sans); text-align: center; box-sizing: border-box; }
 .bnav-badge[hidden] { display: none; }
+
+/* ride form on a phone: choices are buttons, the number of seats is a stepper, the day has quick buttons */
+.choices { display: grid; gap: var(--space-2); border-radius: 20px; }
+.choices.c2 { grid-template-columns: 1fr 1fr; }
+.choices.c3 { grid-template-columns: 1fr 1fr 1fr; }
+.choices select[hidden] { display: none; }
+.choice { min-height: 52px; padding: 8px 10px; border: 1.5px solid var(--action-line); border-radius: 18px; background: var(--card); color: var(--action-text); font: 600 15px/20px var(--sans); cursor: pointer; text-align: center; display: flex; align-items: center; justify-content: center; }
+.choice[aria-pressed="true"] { background: var(--action); border-color: var(--action); color: var(--on-action); }
+.choice:focus-visible, .step:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.choices.bad { outline: 1.5px solid var(--no-fg); outline-offset: 3px; }
+.date-pick { display: flex; flex-direction: column; gap: var(--space-2); }
+.stepper { display: grid; grid-template-columns: 56px 1fr 56px; gap: var(--space-2); align-items: center; border-radius: 20px; }
+.stepper.bad { outline: 1.5px solid var(--no-fg); outline-offset: 3px; }
+.stepper .in { text-align: center; font-weight: 700; font-size: 20px; }
+.stepper input::-webkit-outer-spin-button, .stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.stepper input { -moz-appearance: textfield; appearance: textfield; }
+.step { width: 56px; height: 52px; border: 1.5px solid var(--action-line); border-radius: 18px; background: var(--card); color: var(--action-text); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.step:active { background: var(--action-line); }
