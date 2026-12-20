@@ -1,5 +1,6 @@
 // The bottom bar and the "+" sheet. Parents: home, ride management, notifications. The manager: overview, rides, messages.
 import { el, icon } from './dom.js';
+import { countNew, CHANGED } from './alerts.js';
 
 const PARENT_ITEMS = [
   { id: 'home', label: 'בית', href: 'home.html', icon: 'home' },
@@ -37,12 +38,42 @@ function addSheet(me) {
   return [fab, sheet];
 }
 
+// The badge on the bell (the manager: on messages): how many things are new. The last number shows at once, the real one arrives a moment later.
+function addBadge(me, item, link) {
+  const badge = el('span', { class: 'bnav-badge', hidden: true, 'aria-hidden': 'true' });
+  link.querySelector('.bnav-ic').append(badge);
+  const cache = 'saferide.badge';
+  const show = (total) => {
+    badge.hidden = !total;
+    badge.textContent = total > 9 ? '9+' : String(total);
+    if (total) link.setAttribute('aria-label', `${item.label}, ${total} חדשות`); else link.removeAttribute('aria-label');
+  };
+  try {
+    const last = JSON.parse(sessionStorage.getItem(cache) ?? 'null');
+    if (last?.uid === me.id) show(last.total);
+  } catch { /* no cached number */ }
+  const refresh = async () => {
+    try {
+      const { total } = await countNew(me);
+      show(total);
+      sessionStorage.setItem(cache, JSON.stringify({ uid: me.id, total }));
+    } catch { /* the badge keeps what it shows */ }
+  };
+  refresh();
+  window.addEventListener(CHANGED, refresh);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+  setInterval(() => { if (!document.hidden) refresh(); }, 60000);
+}
+
 export function mountNav(active, me) {
   const items = me.role === 'admin' ? ADMIN_ITEMS : PARENT_ITEMS;
   const [fab, sheet] = addSheet(me);
-  const bar = el('nav', { class: 'bnav', 'aria-label': 'ניווט ראשי' },
-    el('div', { class: 'bnav-in' }, items.map((item) => el('a', { class: 'bnav-item', href: item.href, 'aria-current': item.id === active ? 'page' : false },
-      el('span', { class: 'bnav-ic' }, icon(item.icon, 26)), el('span', { class: 'bnav-lb' }, item.label)))), fab);
+  const links = items.map((item) => el('a', { class: 'bnav-item', href: item.href, 'aria-current': item.id === active ? 'page' : false },
+    el('span', { class: 'bnav-ic' }, icon(item.icon, 26)), el('span', { class: 'bnav-lb' }, item.label)));
+  const bar = el('nav', { class: 'bnav', 'aria-label': 'ניווט ראשי' }, el('div', { class: 'bnav-in' }, links), fab);
   document.querySelector('.app').append(bar, sheet);
   document.querySelector('.app').classList.add('has-nav');
+  const watched = me.role === 'admin' ? 'msgs' : 'notifs';
+  const index = items.findIndex((item) => item.id === watched);
+  if (index >= 0) addBadge(me, items[index], links[index]);
 }

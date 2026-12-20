@@ -11,11 +11,8 @@ import { requestState, REQUEST_TEXT } from '../../shared/rules.js';
 import { requestRow } from '../cards.js';
 import { pendingBlock, waitingFor } from '../driver.js';
 import { visibleEntries } from '../children.js';
+import { approvedByDriver, approvedKey, markAlertsSeen, markBoardRead } from '../alerts.js';
 import { weekdayOf, todayInJerusalem } from '../../shared/dates.js';
-
-// A direction that another parent approved. The direction of the parent's own ride was approved when the ride was opened.
-const approvedByDriver = (request) => (request.status_out === 'approved' && request.out.driver_id !== request.parent_id)
-  || (request.status_back === 'approved' && request.back.driver_id !== request.parent_id);
 
 // the head of a notification card: icon square, title and the line under it (as in the prototype)
 const head = (kind, iconName, title, meta) => el('div', { class: 'act-top' }, el('div', { class: `actic ${kind}`, 'aria-hidden': 'true' }, icon(iconName, 26)),
@@ -92,10 +89,16 @@ try {
     view = tabs([
       { id: 'alerts', label: 'התראות', badge: count(), render: alerts },
       { id: 'talk', label: 'לוח הודעות שיתופי', render: () => board.node },
-    ], current, (id) => { current = id; });
+    ], current, (id) => { current = id; seen(); });
     content.replaceChildren(view.node);
   };
+  // what the open tab shows is read: the approvals, or the board. A request that waits for a decision keeps the badge until it is decided.
+  const seen = () => {
+    if (current === 'talk') markBoardRead(me);
+    else markAlertsSeen(me, approved.map(approvedKey));
+  };
   draw();
+  seen();
   if (params.get('focus') === '1' && params.get('tab') === 'talk') board.focus();
 } catch {
   showLoadError();

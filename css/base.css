@@ -335,3 +335,8 @@ h1.t2.ridi-title { display: flex; align-items: center; justify-content: space-be
   .thinking .dots i:nth-child(3) { animation-delay: .36s; }
 }
 @keyframes think-dot { 0%, 70%, 100% { transform: translateY(0); opacity: .35; } 35% { transform: translateY(-6px); opacity: 1; } }
+
+/* the badge of new things on the bell of the bottom bar */
+.bnav-ic { position: relative; display: inline-flex; }
+.bnav-badge { position: absolute; top: -7px; right: -11px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: var(--r-full); background: var(--tab-line); color: #fff; border: 2px solid var(--card); font: 700 11px/16px var(--sans); text-align: center; box-sizing: border-box; }
+.bnav-badge[hidden] { display: none; }

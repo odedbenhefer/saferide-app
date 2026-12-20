@@ -1,0 +1,81 @@
+// What is new for the signed-in user, for the badge on the bell of the bottom bar (the manager: on the messages button).
+// A notification is a query over the requests, not a table (ARCHITECTURE 3.5), so "new" is kept in this browser:
+//  - a request that waits for the driver's decision counts until it is decided (it needs an action);
+//  - an approval of a child's request counts until the notifications screen was opened;
+//  - a board message of someone else counts until the board was opened.
+import { client } from './supabase.js';
+import { waitingFor } from './driver.js';
+import { requestState } from '../shared/rules.js';
+import { todayInJerusalem } from '../shared/dates.js';
+
+// A direction that another parent approved. The direction of the parent's own ride was approved when the ride was opened.
+export const approvedByDriver = (request) => (request.status_out === 'approved' && request.out.driver_id !== request.parent_id)
+  || (request.status_back === 'approved' && request.back.driver_id !== request.parent_id);
+
+// the same approval changes its key when the other direction is approved too, so it is new again
+export const approvedKey = (request) => `a:${request.id}:${request.status_out}${request.status_back}`;
+
+const storeKey = (me, name) => `saferide.${name}.${me.id}`;
+const readSeen = (me) => {
+  try { return new Set(JSON.parse(localStorage.getItem(storeKey(me, 'seen')) ?? '[]')); } catch { return new Set(); }
+};
+export function markAlertsSeen(me, keys) {
+  const seen = readSeen(me);
+  keys.forEach((key) => seen.add(key));
+  try { localStorage.setItem(storeKey(me, 'seen'), JSON.stringify([...seen].slice(-300))); } catch { /* private mode: the badge just stays */ }
+  announce();
+}
+
+const boardSeenAt = (me) => localStorage.getItem(storeKey(me, 'board')) ?? '';
+async function latestMessages() {
+  const { data, error } = await client.from('talk_messages').select('author_id,activity_id,created_at').order('created_at', { ascending: false }).limit(30);
+  if (error) throw error;
+  return data;
+}
+// The board was opened: everything up to its newest message is read.
+export async function markBoardRead(me) {
+  try {
+    const [newest] = await latestMessages();
+    if (newest) localStorage.setItem(storeKey(me, 'board'), newest.created_at);
+  } catch { /* the badge just stays */ }
+  announce();
+}
+
+// The screens that show a badge listen to this and ask again.
+export const CHANGED = 'saferide:alerts';
+const announce = () => window.dispatchEvent(new Event(CHANGED));
+
+// { waiting, approved, board }: the number of each kind that is new now.
+export async function countNew(me) {
+  const today = todayInJerusalem();
+  const seen = readSeen(me);
+  const since = boardSeenAt(me);
+  const board = latestMessages().then((rows) => rows.filter((m) => m.author_id !== me.id && m.created_at > since && (me.role === 'admin' || !m.activity_id || (me.children ?? []).some((c) => c.activity_id === m.activity_id))).length);
+  let approved = Promise.resolve(0);
+  let waiting = Promise.resolve(0);
+  if (me.role === 'parent') {
+    const ids = [...new Set((me.children ?? []).map((c) => c.id))];
+    if (ids.length) {
+      approved = client.from('join_requests')
+        .select('id,parent_id,child_id,status_out,status_back,end_reason,out:rides!out_ride_id(ride_date,driver_id),back:rides!back_ride_id(ride_date,driver_id)')
+        .in('child_id', ids).then(({ data, error }) => {
+          if (error) throw error;
+          return data.filter((r) => r.out.ride_date >= today && requestState(r) !== 'rejected' && approvedByDriver(r) && !seen.has(approvedKey(r))).length;
+        });
+    }
+    if (me.can_drive) {
+      waiting = client.from('rides').select('id,direction').eq('driver_id', me.id).in('status', ['open', 'full']).gte('ride_date', today)
+        .then(async ({ data: rides, error }) => {
+          if (error) throw error;
+          if (!rides.length) return 0;
+          const list = rides.map((r) => r.id).join(',');
+          const { data, error: failed } = await client.from('join_requests').select('id,out_ride_id,back_ride_id,status_out,status_back')
+            .or(`out_ride_id.in.(${list}),back_ride_id.in.(${list})`);
+          if (failed) throw failed;
+          return rides.reduce((sum, ride) => sum + waitingFor(data, ride).length, 0);
+        });
+    }
+  }
+  const [b, a, w] = await Promise.all([board.catch(() => 0), approved.catch(() => 0), waiting.catch(() => 0)]);
+  return { waiting: w, approved: a, board: b, total: w + a + b };
+}
