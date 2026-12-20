@@ -21,7 +21,7 @@ const directionName = (value) => (value === 'to' ? 'הלוך, אל החוג' : '
 const areaTitle = (direction) => ({ to: 'אזור האיסוף', from: 'אזור ההורדה' }[direction] ?? 'אזור');
 const option = (value, label) => el('option', { value }, label);
 const field = (id, label, control, iconName) => el('div', { class: 'field' },
-  el('label', { for: id }, el('span', {}, label), iconName ? icon(iconName) : null), control, el('p', { class: 'err', id: `${id}-missing` }));
+  el('label', { for: id }, iconName ? icon(iconName) : null, el('span', {}, label)), control, el('p', { class: 'err', id: `${id}-missing` }));
 
 function start(me, content, lists) {
   const { activities, areas } = lists;
