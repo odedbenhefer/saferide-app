@@ -45,10 +45,11 @@ function addBadge(me, item, link, waitingLink = null) {
   // the yellow circle on ride management: requests that wait for this driver's approval this week
   const dot = el('span', { class: 'bnav-badge wait', hidden: true, 'aria-hidden': 'true' });
   waitingLink?.querySelector('.bnav-ic').append(dot);
+  let detail = '';
   const showWaiting = (count) => {
     dot.hidden = !count;
     dot.textContent = count > 9 ? '9+' : String(count);
-    if (count) waitingLink.setAttribute('aria-label', `ניהול הסעות, ${count === 1 ? 'בקשה אחת ממתינה' : `${count} בקשות ממתינות`} לאישור השבוע`); else waitingLink?.removeAttribute('aria-label');
+    if (count) waitingLink.setAttribute('aria-label', `ניהול הסעות, ${count === 1 ? 'דבר אחד ממתין' : `${count} דברים ממתינים`} לאישור השבוע${detail}`); else waitingLink?.removeAttribute('aria-label');
   };
   const cache = 'saferide.badge';
   const show = (total) => {
@@ -62,7 +63,8 @@ function addBadge(me, item, link, waitingLink = null) {
   } catch { /* no cached number */ }
   const refresh = async () => {
     try {
-      const { total, week } = await countNew(me);
+      const { total, week, weekAsDriver, weekForChildren } = await countNew(me);
+      detail = `: ${weekAsDriver} אצלך כמסיע, ${weekForChildren} אצל מסיעים אחרים`;
       if (!bell.locked) show(total);
       if (waitingLink) showWaiting(week);
       sessionStorage.setItem(cache, JSON.stringify({ uid: me.id, total: bell.locked ? (JSON.parse(sessionStorage.getItem(cache) ?? '{}').total ?? total) : total, week }));

@@ -55,16 +55,24 @@ export async function countNew(me) {
   const board = latestMessages().then((rows) => rows.filter((m) => m.author_id !== me.id && m.created_at > since && (me.role === 'admin' || !m.activity_id || (me.children ?? []).some((c) => c.activity_id === m.activity_id))).length);
   let approved = Promise.resolve(0);
   let waiting = Promise.resolve(0);
-  let week = Promise.resolve(0); // requests that wait for this driver's decision on rides of this week, read or not
+  // Everything that waits for an approval and concerns this parent this week, read or not (the yellow circle):
+  //  - requests for rides this parent drives (their decision), and
+  //  - directions of their children's requests that another driver has not approved yet.
+  let week = Promise.resolve(0);
+  let childWeek = Promise.resolve(0);
   if (me.role === 'parent') {
     const ids = [...new Set((me.children ?? []).map((c) => c.id))];
     if (ids.length) {
-      approved = client.from('join_requests')
+      const asked = client.from('join_requests')
         .select('id,parent_id,child_id,status_out,status_back,end_reason,out:rides!out_ride_id(ride_date,driver_id),back:rides!back_ride_id(ride_date,driver_id)')
         .in('child_id', ids).then(({ data, error }) => {
           if (error) throw error;
-          return data.filter((r) => r.out.ride_date >= today && requestState(r) !== 'rejected' && approvedByDriver(r) && !seen.has(approvedKey(r))).length;
+          const live = data.filter((r) => r.out.ride_date >= today && requestState(r) !== 'rejected');
+          const waitingDirections = live.reduce((n, r) => n + ['out', 'back'].filter((d) => r[`status_${d}`] === 'pending' && r[d].driver_id !== me.id && weekIndex(r[d].ride_date) <= 0).length, 0);
+          return { unseen: live.filter((r) => approvedByDriver(r) && !seen.has(approvedKey(r))).length, waiting: waitingDirections };
         });
+      approved = asked.then((x) => x.unseen);
+      childWeek = asked.then((x) => x.waiting);
     }
     if (me.can_drive) {
       const asked = client.from('rides').select('id,direction,ride_date').eq('driver_id', me.id).in('status', ['open', 'full']).gte('ride_date', today)
@@ -82,8 +90,8 @@ export async function countNew(me) {
       week = asked.then((x) => x.week);
     }
   }
-  const [b, a, w, k] = await Promise.all([board.catch(() => 0), approved.catch(() => 0), waiting.catch(() => 0), week.catch(() => 0)]);
-  return { waiting: w, approved: a, board: b, alerts: w + a, total: w + a + b, week: k };
+  const [b, a, w, k, c] = await Promise.all([board.catch(() => 0), approved.catch(() => 0), waiting.catch(() => 0), week.catch(() => 0), childWeek.catch(() => 0)]);
+  return { waiting: w, approved: a, board: b, alerts: w + a, total: w + a + b, week: k + c, weekAsDriver: k, weekForChildren: c };
 }
 
 // The unread board messages, for the number on the board tab.
