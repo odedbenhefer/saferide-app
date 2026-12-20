@@ -1,6 +1,7 @@
 // The bottom bar and the "+" sheet. Parents: home, ride management, notifications. The manager: overview, rides, messages.
 import { el, icon } from './dom.js';
 import { countNew, CHANGED, bell, BELL_SET } from './alerts.js';
+import { manageList } from './manage.js';
 
 const PARENT_ITEMS = [
   { id: 'home', label: 'בית', href: 'home.html', icon: 'home' },
@@ -13,8 +14,8 @@ const ADMIN_ITEMS = [
   { id: 'msgs', label: 'הודעות', href: 'admin-msgs.html', icon: 'chat' },
 ];
 
-// The plus sheet, as in the prototype: "what would you like to add", an option card each, and a cancel button.
-function sheetOptions(me) {
+// The plus sheet: "what would you like to do". Open a ride and write a message, then (after a thin line) cancel a ride and take a child out of a ride.
+function sheetOptions(me, openPanel) {
   const opt = (tag, props, name, title, sub) => el(tag, { class: 'opt', ...props }, el('span', { class: 'actic', 'aria-hidden': 'true' }, icon(name, 26)),
     el('span', { class: 'grow' }, el('span', { class: 'bs' }, title), el('span', { class: 'cap mut' }, sub)));
   const message = (href) => opt('a', { href }, 'edit', 'כתיבת הודעה', 'פרסום הודעה בלוח ההודעות השיתופי');
@@ -22,18 +23,44 @@ function sheetOptions(me) {
   const ride = me.can_drive
     ? opt('a', { href: 'open-ride.html' }, 'car', 'פתיחת הסעה', 'מילוי פרטי ההסעה: חוג, יום, שעה ואזור')
     : opt('div', { class: 'opt off', 'aria-disabled': 'true' }, 'car', 'פתיחת הסעה', 'עוד לא מורשים להסיע');
-  return [ride, message('notifs.html?tab=talk&focus=1')];
+  const cancel = me.can_drive
+    ? opt('button', { type: 'button', onclick: () => openPanel('cancel') }, 'x', 'ביטול הסעה', 'בחירה מההסעות שפתחתי')
+    : opt('div', { class: 'opt off', 'aria-disabled': 'true' }, 'x', 'ביטול הסעה', 'אין הסעות שאתם מסיעים');
+  const leave = (me.children ?? []).length
+    ? opt('button', { type: 'button', onclick: () => openPanel('leave') }, 'users', 'הוצאת ילד מהסעה', 'בחירה מההסעות שהילד שלי רשום אליהן')
+    : opt('div', { class: 'opt off', 'aria-disabled': 'true' }, 'users', 'הוצאת ילד מהסעה', 'אין ילד משויך לחשבון');
+  return [ride, message('notifs.html?tab=talk&focus=1'), el('hr', { class: 'opt-sep' }), cancel, leave];
 }
 
 function addSheet(me) {
-  const close = () => { sheet.hidden = true; fab.focus(); };
-  const sheet = el('div', { class: 'sheet-bk', hidden: true, onclick: (event) => { if (event.target === sheet) close(); } },
-    el('div', { class: 'menu', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'הוספה' },
-      el('div', { class: 'menu-hd' }, el('h2', { class: 't2' }, 'מה תרצו להוסיף?'),
-        el('button', { type: 'button', class: 'menu-x', 'aria-label': 'סגירה', onclick: close }, icon('x', 22))),
-      el('div', { class: 'opts' }, ...sheetOptions(me))));
+  let changed = false; // something was cancelled: the screen behind the sheet loads again when the sheet closes
+  const close = () => {
+    sheet.hidden = true;
+    if (changed) { location.reload(); return; }
+    fab.focus();
+  };
+  const x = (label = 'סגירה') => el('button', { type: 'button', class: 'menu-x', 'aria-label': label, onclick: close }, icon('x', 22));
+  const menu = el('div', { class: 'menu', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'הוספה' });
+  const showMain = () => {
+    menu.replaceChildren(
+      el('div', { class: 'menu-hd' }, el('h2', { class: 't2' }, 'מה תרצו לעשות?'), x()),
+      el('div', { class: 'opts' }, ...sheetOptions(me, showPanel)));
+  };
+  const showPanel = (kind) => {
+    const title = kind === 'cancel' ? 'ביטול הסעה' : 'הוצאת ילד מהסעה';
+    const hint = kind === 'cancel' ? 'אלה ההסעות שפתחתם. בחרו את ההסעה לביטול.' : 'אלה ההסעות שהילד שלכם רשום אליהן. בחרו את ההסעה להוצאה.';
+    menu.replaceChildren(
+      el('div', { class: 'menu-hd' },
+        el('div', { class: 'menu-title' },
+          el('button', { type: 'button', class: 'menu-x', 'aria-label': 'חזרה', onclick: () => { showMain(); menu.querySelector('.opt')?.focus(); } }, icon('goback', 22)),
+          el('h2', { class: 't2' }, title)),
+        x()),
+      el('p', { class: 'bsm mut' }, hint),
+      manageList(kind, me, { onChange: () => { changed = true; } }));
+  };
+  const sheet = el('div', { class: 'sheet-bk', hidden: true, onclick: (event) => { if (event.target === sheet) close(); } }, menu);
   const fab = el('button', { type: 'button', class: 'fab', 'aria-label': 'הוספה', 'aria-haspopup': 'dialog',
-    onclick: () => { sheet.hidden = false; sheet.querySelector('a.opt').focus(); } }, icon('plus', 28));
+    onclick: () => { showMain(); sheet.hidden = false; sheet.querySelector('.opt:not(.off)')?.focus(); } }, icon('plus', 28));
   document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !sheet.hidden) close(); });
   return [fab, sheet];
 }

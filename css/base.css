@@ -402,3 +402,13 @@ h1.t2.ridi-title { display: flex; align-items: center; justify-content: space-be
 
 /* message board form: "activity" label without an icon, same look as the other field labels */
 .field .lbl { font: 700 15px/22px var(--sans); }
+
+/* the "+" sheet: thin line before the two actions that end something, and the lists they open */
+.opt-sep { border: 0; border-top: 1px solid var(--line); margin: var(--space-2) var(--space-2); width: calc(100% - 2 * var(--space-2)); }
+.menu-title { display: flex; align-items: center; gap: var(--space-2); }
+button.opt { font: inherit; text-align: start; cursor: pointer; }
+.manage-list { gap: var(--space-3); }
+.manage { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); box-shadow: none; }
+.manage-top { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-2); }
+.manage .meta { display: flex; flex-direction: column; gap: 2px; }
+.manage-dir { display: flex; align-items: center; gap: var(--space-2); }
