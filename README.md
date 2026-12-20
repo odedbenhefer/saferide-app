@@ -5,7 +5,7 @@
 
 ## מצב: כל 7 ה-Milestones אושרו (20.12.2026). המוצר מוכן להצגה
 
-המסכים: `index.html` (כניסה), `home.html` (בית: כרטיסי חוג), `my-ride.html` (ניהול הסעות), `notifs.html` (התראות), `profile.html` (פרופיל), `open-ride.html` (פתיחת הסעה, טופס ידני; נפתח מכפתור +), `new-ride.html` (רידי, סוכן ה-AI; נפתח מכפתור רידי), `request.html` (בקשת הצטרפות), `child.html` (השיבוץ של הילד), `admin.html` (אימות הורים), `child.html`. העיצוב לפי design_system_v1020.
+המסכים: `index.html` (כניסה), `home.html` (בית: כרטיסי חוג), `my-ride.html` (ניהול הסעות), `notifs.html` (התראות ולוח הודעות), `profile.html` (פרופיל, כולל כתובות הילדים), `open-ride.html` (פתיחת הסעה, טופס ידני; נפתח מכפתור +), `new-ride.html` (רידי, סוכן ה-AI), `request.html` (בקשת הצטרפות), `trip.html` (מסך הנסיעה של המסיע, ביום ההסעה), `child.html` (השיבוץ של הילד), ומסכי המנהל `admin.html`, `admin-rides.html`, `admin-msgs.html`, `admin-parents.html`, `admin-profile.html`. העיצוב לפי design_system_v1020.
 
 אתר: https://odedbenhefer.github.io/saferide-app/ · שרת: https://saferide-app-iota.vercel.app
 
@@ -19,7 +19,7 @@
 
 1. בדשבורד של Supabase, ב-Authentication, מכבים את "Allow new users to sign up".
 2. יוצרים ידנית שבעה משתמשים עם "Auto Confirm User": `admin@example.com`, `dana@example.com`, `sharon@example.com`, `michal@example.com`, `avi@example.com`, `noam@example.com`, `gal@example.com`. הסיסמאות לא נשמרות בריפו.
-3. מריצים את `db/policies.sql`, אחריו `db/child-role.sql`, `db/talk.sql` (טבלת לוח ההודעות) ואז `db/seed.sql`.
+3. מריצים את `db/policies.sql`, אחריו `db/child-role.sql`, `db/talk.sql` (טבלת לוח ההודעות), `db/profile.sql` (עריכת פרופיל), `db/storage.sql` (תמונות), `db/trip.sql` (כתובות הילדים, למסך הנסיעה) ואז `db/seed.sql`. נתוני ההצגה של דנה: `db/demo-dana.sql` (ניתן להרצה חוזרת, מאפס הסעות, בקשות, הודעות וכתובות).
 4. בדיקת חשבון ילד (Node.js 24): `node scripts/test-child-access.mjs`, עם `CHILD_EMAIL` ו-`CHILD_PASSWORD` במשתני הסביבה.
 
 ## גופן
@@ -34,3 +34,15 @@
 ## רידי (סוכן ה-AI)
 
 `api/agent` ממיין משפט של הורה: פתיחת הסעה, חיפוש הסעה לילד, או שאלה על ההסעות והילדים. המודל רק ממיין. כל התשובות נבנות במסך `new-ride.html` (`js/agent-reply.js`) מהנתונים של ההורה עצמו, תחת כללי RLS. `api/ask` נשאר לבדיקות.
+
+
+## תוספות אחרי M7 (20.12.2026)
+
+- **מסך נסיעה למסיע:** בכרטיס הסעה של היום מופיע "התחל נסיעה" (`trip.html?ride=<id>`). המסך מציג את הילדים עם שם, אזור, כתובת, שם הורה וטלפון, ולחצן "הנסיעה הסתיימה" שמסמן את ההסעה כהושלמה ושולח "הגענו בבטחה". פעולות השרת `trip` ו-`finish` ב-`api/decide`. כתובות הילדים בטבלה `child_addresses` (`db/trip.sql`), בעריכת הפרופיל.
+- **חלונית ה-+:** "ביטול הסעה" ו"הוצאת ילד מהסעה" (`leave`), בקוד `js/manage.js`.
+- **עיגול צהוב** ב"ניהול הסעות" לדברים שממתינים לאישור השבוע (`js/alerts.js`).
+- **צבעי מצב:** ירוק (מסודר), צהוב (ממתין או חסר), אדום (נדחה).
+- ליטוש: חיצי קיפול לכרטיסים (`js/fold.js`), מסך טעינה בגודל טלפון, חץ "חזרה" שמצביע תמיד ימינה.
+- **אחרי בדיקה שמשנה נתונים:** להריץ מחדש `db/demo-dana.sql`. הסעות בדיקה שנוצרו ידנית נמחקות בהרצה.
+
+פירוט טכני: ARCHITECTURE.md (מחוץ לריפו), סעיף 5.7.
