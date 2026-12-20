@@ -11,7 +11,7 @@ import { requestState, REQUEST_TEXT } from '../../shared/rules.js';
 import { requestRow } from '../cards.js';
 import { pendingBlock, waitingFor } from '../driver.js';
 import { visibleEntries } from '../children.js';
-import { approvedByDriver, approvedKey, markAlertsSeen, markBoardRead } from '../alerts.js';
+import { approvedByDriver, approvedKey, waitingKey, readSeen, countBoard, markAlertsSeen, markBoardRead } from '../alerts.js';
 import { weekdayOf, todayInJerusalem } from '../../shared/dates.js';
 
 // the head of a notification card: icon square, title and the line under it (as in the prototype)
@@ -61,12 +61,13 @@ try {
   };
 
   const board = createBoard({ me, lists });
+  // the numbers on the tabs, as they were when the screen opened (the same ones the bell showed); a tab's number goes when it was read
+  const fresh = { alerts: 0, talk: 0 };
   const shownApproved = () => {
     const kids = new Set(visibleEntries(me.children).map((c) => c.id));
     return approved.filter((r) => kids.has(r.child_id));
   };
   const newRequests = () => mine.flatMap((ride) => waitingFor(driverRequests, ride).map((request) => ({ request, ride })));
-  const count = () => shownApproved().length + newRequests().length;
 
   const newRequestCard = ({ request, ride }) => {
     const child = people.child[request.child_id] ?? 'ילד';
@@ -85,20 +86,30 @@ try {
     title: 'התראות', me, nav: 'notifs', onFilter: () => { board.redraw(); draw(); } });
   let view;
   let current = params.get('tab') === 'talk' ? 'talk' : 'alerts';
+  let shown = null;
   const draw = () => {
     view = tabs([
-      { id: 'alerts', label: 'התראות', badge: count(), render: alerts },
-      { id: 'talk', label: 'לוח הודעות שיתופי', render: () => board.node },
-    ], current, (id) => { current = id; seen(); });
+      { id: 'alerts', label: 'התראות', badge: fresh.alerts, render: alerts },
+      { id: 'talk', label: 'לוח הודעות שיתופי', badge: fresh.talk, render: () => board.node },
+    ], current, (id) => {
+      // leaving a tab that was read: its number goes
+      if (shown && shown !== id) { fresh[shown] = 0; view?.node.querySelector(`.tab[data-id="${shown}"] .badge`)?.remove(); }
+      shown = id;
+      current = id;
+      seen();
+    });
     content.replaceChildren(view.node);
   };
-  // what the open tab shows is read: the approvals, or the board. A request that waits for a decision keeps the badge until it is decided.
+  // what the open tab shows is read: the alerts (new requests and approvals), or the board. The bell of the bottom bar goes down with it.
   const seen = () => {
     if (current === 'talk') markBoardRead(me);
-    else markAlertsSeen(me, approved.map(approvedKey));
+    else markAlertsSeen(me, [...approved.map(approvedKey), ...mine.flatMap((ride) => waitingFor(driverRequests, ride).map((request) => waitingKey(request, ride)))]);
   };
+  const unseen = readSeen(me);
+  fresh.alerts = shownApproved().filter((r) => !unseen.has(approvedKey(r))).length
+    + mine.flatMap((ride) => waitingFor(driverRequests, ride).filter((request) => !unseen.has(waitingKey(request, ride)))).length;
+  fresh.talk = await countBoard(me).catch(() => 0);
   draw();
-  seen();
   if (params.get('focus') === '1' && params.get('tab') === 'talk') board.focus();
 } catch {
   showLoadError();

@@ -1,8 +1,8 @@
 // What is new for the signed-in user, for the badge on the bell of the bottom bar (the manager: on the messages button).
 // A notification is a query over the requests, not a table (ARCHITECTURE 3.5), so "new" is kept in this browser:
-//  - a request that waits for the driver's decision counts until it is decided (it needs an action);
-//  - an approval of a child's request counts until the notifications screen was opened;
+//  - a new join request for the driver's ride and an approval of a child's request count until the notifications screen was opened;
 //  - a board message of someone else counts until the board was opened.
+// The number on the bell is exactly what the screen shows on its two tabs; reading a tab clears it.
 import { client } from './supabase.js';
 import { waitingFor } from './driver.js';
 import { requestState } from '../shared/rules.js';
@@ -14,9 +14,11 @@ export const approvedByDriver = (request) => (request.status_out === 'approved' 
 
 // the same approval changes its key when the other direction is approved too, so it is new again
 export const approvedKey = (request) => `a:${request.id}:${request.status_out}${request.status_back}`;
+// a request that waits for the decision on one ride
+export const waitingKey = (request, ride) => `w:${request.id}:${ride.id}`;
 
 const storeKey = (me, name) => `saferide.${name}.${me.id}`;
-const readSeen = (me) => {
+export const readSeen = (me) => {
   try { return new Set(JSON.parse(localStorage.getItem(storeKey(me, 'seen')) ?? '[]')); } catch { return new Set(); }
 };
 export function markAlertsSeen(me, keys) {
@@ -72,10 +74,17 @@ export async function countNew(me) {
           const { data, error: failed } = await client.from('join_requests').select('id,out_ride_id,back_ride_id,status_out,status_back')
             .or(`out_ride_id.in.(${list}),back_ride_id.in.(${list})`);
           if (failed) throw failed;
-          return rides.reduce((sum, ride) => sum + waitingFor(data, ride).length, 0);
+          return rides.reduce((sum, ride) => sum + waitingFor(data, ride).filter((request) => !seen.has(waitingKey(request, ride))).length, 0);
         });
     }
   }
   const [b, a, w] = await Promise.all([board.catch(() => 0), approved.catch(() => 0), waiting.catch(() => 0)]);
-  return { waiting: w, approved: a, board: b, total: w + a + b };
+  return { waiting: w, approved: a, board: b, alerts: w + a, total: w + a + b };
+}
+
+// The unread board messages, for the number on the board tab.
+export async function countBoard(me) {
+  const since = boardSeenAt(me);
+  const rows = await latestMessages();
+  return rows.filter((m) => m.author_id !== me.id && m.created_at > since && (me.role === 'admin' || !m.activity_id || (me.children ?? []).some((c) => c.activity_id === m.activity_id))).length;
 }
