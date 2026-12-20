@@ -12,4 +12,4 @@
   --r-md: 16px; --r-btn: 18px; --r-card: 24px; --r-sheet: 34px; --r-full: 999px;
   color-scheme: light;
 }
-:root { --ridi: #FF7A9A; }
+:root { --ridi: #FF7A9A; --accent-text: #C92F58; --tab-line: #E5486F; --out-bg: #DCE3FF; --shadow-fab: 0 8px 22px rgba(30, 35, 64, .2); --shadow-nav: 0 -6px 20px rgba(30, 35, 64, .06); }

@@ -37,9 +37,10 @@ function addSheet(me) {
 
 export function mountNav(active, me) {
   const items = me.role === 'admin' ? ADMIN_ITEMS : PARENT_ITEMS;
+  const [fab, sheet] = addSheet(me);
   const bar = el('nav', { class: 'bnav', 'aria-label': 'ניווט ראשי' },
-    items.map((item) => el('a', { class: 'bnav-item', href: item.href, 'aria-current': item.id === active ? 'page' : false },
-      el('span', { class: 'bnav-ic' }, icon(item.icon, 26)), el('span', { class: 'bnav-lb' }, item.label))));
-  document.querySelector('.app').append(bar, ...addSheet(me));
+    el('div', { class: 'bnav-in' }, items.map((item) => el('a', { class: 'bnav-item', href: item.href, 'aria-current': item.id === active ? 'page' : false },
+      el('span', { class: 'bnav-ic' }, icon(item.icon, 26)), el('span', { class: 'bnav-lb' }, item.label)))), fab);
+  document.querySelector('.app').append(bar, sheet);
   document.querySelector('.app').classList.add('has-nav');
 }
