@@ -97,6 +97,8 @@ export default withCors(async (req, res) => {
   if (body.action === 'reject') return decision(res, user, body, decide.reject);
   if (body.action === 'cancel') return decision(res, user, body, decide.cancel);
   if (body.action === 'leave') return decision(res, user, body, decide.leave);
+  if (body.action === 'trip') return decision(res, user, body, decide.trip);
+  if (body.action === 'finish') return decision(res, user, body, decide.finish);
   if (body.action === 'complete') return decision(res, user, body, decide.complete);
   if (body.action === 'report_arrival') return decision(res, user, body, decide.reportArrival);
   if (body.action === 'my_arrivals') return decision(res, user, body, decide.myArrivals);

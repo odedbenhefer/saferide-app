@@ -93,4 +93,15 @@ begin
     (dana, 'basketball', 'ron_basketball', 'ביום שני יש לי עוד שני מקומות פנויים בהסעה מרמת אביב. מוזמנים לבקש הצטרפות באפליקציה.', now() - interval '90 minutes'),
     (michal, 'judo', 'tamar_judo', 'יש מישהו מרמת גן שנוסע לג''ודו ביום רביעי?', now() - interval '40 minutes'),
     (dana, 'art', 'ron_art', 'מי נוסע לאומנות ביום חמישי? אשמח להתחלק בהסעות.', now() - interval '15 minutes');
+
+  -- pick-up addresses for the trip screen (dummy addresses; db/trip.sql must be run first)
+  delete from public.child_addresses;
+  insert into public.child_addresses (parent_id, child_id, address) values
+    (dana,   'ron_basketball',  'הרצל 12 (דמה), תל אביב'),
+    (dana,   'ron_art',         'הרצל 12 (דמה), תל אביב'),
+    (dana,   'maya_judo',       'ז''בוטינסקי 40 (דמה), רמת גן'),
+    (sharon, 'gal_basketball',  'איינשטיין 8 (דמה), תל אביב'),
+    (michal, 'noam_basketball', 'ברודצקי 21 (דמה), תל אביב'),
+    (michal, 'noam_judo',       'ברודצקי 21 (דמה), תל אביב'),
+    (michal, 'tamar_judo',      'ביאליק 5 (דמה), רמת גן');
 end $$;
