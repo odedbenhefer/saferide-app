@@ -79,7 +79,7 @@ export function showLoadError() {
 function ridiRow(me) {
   const face = el('span', { class: 'ridi' }, ridi(44));
   const say = el('span', { class: 'ridi-say' }, el('b', {}, 'אני רידי,'), el('br'), 'סוכן ה-AI החכם שלך');
-  return me.can_drive
-    ? el('a', { class: 'ridi-row', href: 'new-ride.html', 'aria-label': 'רידי, סוכן ה-AI. פתיחת הסעה בעזרת רידי' }, face, say)
+  return me.role === 'parent'
+    ? el('a', { class: 'ridi-row', href: 'new-ride.html', 'aria-label': 'רידי, סוכן ה-AI. שיחה עם רידי' }, face, say)
     : el('div', { class: 'ridi-row' }, face, say);
 }

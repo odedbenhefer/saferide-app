@@ -3,15 +3,17 @@ import { client } from '../supabase.js';
 import { callApi } from '../api.js';
 import { requireSession } from '../auth.js';
 import { renderShell, showLoadError } from '../shell.js';
+import { loadLists } from '../lists.js';
+import { buildReply, suggestions } from '../agent-reply.js';
 import { el, icon, ridi } from '../dom.js';
 import { isPast, todayInJerusalem, weekdayOf } from '../../shared/dates.js';
 
 const MAX_TEXT = 300;
+const NOT_LOADED = 'לא הצלחתי לטעון את הנתונים. נסו שוב.';
 const DAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
 const NAMES = { direction: 'כיוון', date: 'תאריך', time: 'שעה', area_id: 'אזור', seats: 'מקומות' };
 const COLUMNS = 'id,direction,activity_id,ride_date,ride_time,area_id,driver_child_id,seats_total,seats_free';
 
-const load = async (path) => (await fetch(path)).json();
 const hebrewDate = (iso) => `יום ${DAYS[weekdayOf(iso)]}, ${iso.split('-').reverse().join('.')}`;
 const directionName = (value) => (value === 'to' ? 'הלוך, אל החוג' : 'חזור, מהחוג');
 const areaTitle = (direction) => ({ to: 'אזור האיסוף', from: 'אזור ההורדה' }[direction] ?? 'אזור');
@@ -19,13 +21,14 @@ const option = (value, label) => el('option', { value }, label);
 const field = (id, label, control, iconName) => el('div', { class: 'field' },
   el('label', { for: id }, el('span', {}, label), iconName ? icon(iconName) : null), control, el('p', { class: 'err', id: `${id}-missing` }));
 
-function start(me, content, activities, areas) {
+function start(me, content, lists) {
+  const { activities, areas } = lists;
   const activityName = (id) => activities.find((a) => a.id === id)?.name ?? id;
   const areaName = (id) => areas.find((a) => a.id === id)?.name ?? id;
   const childFor = (activityId) => me.children.find((c) => c.activity_id === activityId) ?? null;
 
   const text = el('textarea', { class: 'in', id: 'text', rows: 3, maxlength: MAX_TEXT,
-    placeholder: 'למשל: נוסע ביום שני ב-16:30 מרמת אביב אל החוג, יש לי 3 מקומות' });
+    placeholder: me.can_drive ? 'למשל: נוסע ביום שני ב-16:30 מרמת אביב אל החוג, יש לי 3 מקומות' : 'למשל: צריך הסעה לרון ביום שני' });
   // a small round button floats at the corner of the text field and starts the AI, like the send button of a chat
   const askButton = el('button', { type: 'submit', class: 'send-fab', 'aria-label': 'מלאו לי את הפרטים' }, icon('arrowup', 24));
   const askNote = el('p', { class: 'err', role: 'alert' });
@@ -40,6 +43,10 @@ function start(me, content, activities, areas) {
         el('button', { type: 'button', class: 'menu-x', 'aria-label': 'סגירה', onclick: leave }, icon('x', 22))),
       el('div', { class: 'ask-box' }, text, askButton)),
     askNote);
+  const answers = el('div', { class: 'stack', 'aria-live': 'polite' });
+  const sample = (sentence) => { text.value = sentence; askButton.classList.remove('idle'); askForm.requestSubmit(); };
+  const examples = suggestions(me, lists);
+  const tips = examples.length ? el('div', { class: 'sugg-row' }, examples.map((sentence) => el('button', { type: 'button', class: 'sugg', onclick: () => sample(sentence) }, sentence))) : null;
 
   const activity = el('select', { class: 'in', id: 'activity', name: 'activity' },
     activities.map((a) => option(a.id, a.name)));
@@ -85,22 +92,8 @@ function start(me, content, activities, areas) {
     refresh();
   });
 
-  askForm.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    askNote.textContent = '';
-    if (!text.value.trim()) { askNote.textContent = 'כתבו משפט שמתאר את ההסעה.'; return; }
-    askButton.disabled = true;
-    askButton.classList.add('busy');
-    let answer = null;
-    try {
-      const { data } = await client.auth.getSession();
-      answer = await callApi('/api/ask', { text: text.value }, data.session?.access_token);
-    } catch { /* reported below */ }
-    askButton.disabled = false;
-    askButton.classList.remove('busy');
-    if (!answer?.ok) { askNote.textContent = answer?.message ?? 'אין תשובה מהשרת. נסו שוב.'; return; }
-
-    const found = answer.data;
+  // the ride form, filled from what Ridi read
+  const fillForm = ({ data: found, missing }) => {
     activity.value = found.activity_id;
     if (!activity.value) activity.value = me.activity_id;
     direction.value = found.direction ?? '';
@@ -108,11 +101,46 @@ function start(me, content, activities, areas) {
     time.value = found.time ?? '';
     area.value = found.area_id ?? '';
     seats.value = found.seats ?? '';
-    Object.keys(controls).forEach((key) => mark(key, answer.missing.includes(key)));
+    Object.keys(controls).forEach((key) => mark(key, missing.includes(key)));
     saveNote.textContent = '';
     refresh();
     rideForm.hidden = false;
     rideForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  // one sorted sentence: a ride to open fills the form, anything else is answered under the text field
+  const show = async (found) => {
+    askNote.textContent = '';
+    if (found.intent === 'create_ride' && found.allowed !== false && found.ride) {
+      answers.replaceChildren();
+      fillForm(found.ride);
+      return;
+    }
+    let reply = null;
+    try {
+      reply = await buildReply(found, { me, lists, rerun: show });
+    } catch { /* reported below */ }
+    if (!reply) { askNote.textContent = NOT_LOADED; return; }
+    rideForm.hidden = true;
+    answers.replaceChildren(reply);
+    reply.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  };
+
+  askForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    askNote.textContent = '';
+    if (!text.value.trim()) { askNote.textContent = 'כתבו לרידי מה אתם צריכים.'; return; }
+    askButton.disabled = true;
+    askButton.classList.add('busy');
+    let answer = null;
+    try {
+      const { data } = await client.auth.getSession();
+      answer = await callApi('/api/agent', { text: text.value }, data.session?.access_token);
+    } catch { /* reported below */ }
+    askButton.disabled = false;
+    askButton.classList.remove('busy');
+    if (!answer?.ok) { askNote.textContent = answer?.message ?? 'אין תשובה מהשרת. נסו שוב.'; return; }
+    await show(answer);
   });
 
   rideForm.addEventListener('submit', async (event) => {
@@ -170,12 +198,12 @@ function start(me, content, activities, areas) {
     card.focus();
   }
 
-  content.append(askForm, rideForm);
+  content.append(askForm, ...(tips ? [tips] : []), answers, rideForm);
 
   // opened from a card that has no ride yet: the activity and the date arrive filled in
   const params = new URLSearchParams(location.search);
   const wantedDate = params.get('date');
-  if (activities.some((a) => a.id === params.get('activity')) && /^\d{4}-\d{2}-\d{2}$/.test(wantedDate ?? '')) {
+  if (me.can_drive && activities.some((a) => a.id === params.get('activity')) && /^\d{4}-\d{2}-\d{2}$/.test(wantedDate ?? '')) {
     activity.value = params.get('activity');
     date.value = wantedDate;
     rideForm.hidden = false;
@@ -185,15 +213,12 @@ function start(me, content, activities, areas) {
 
 try {
   const me = await requireSession('parent');
-  if (!me.can_drive) location.replace('home.html');
-  else {
-    const [activities, areas] = await Promise.all([load('data/activities.json'), load('data/areas.json')]);
-    const content = renderShell({ name: me.full_name, role: 'הורה מסיע', tone: 'sky', title: 'אני רידי, סוכן ה-AI החכם שלך', me, nav: 'rides', noRidi: true });
-    const title = document.querySelector('.pgttl h1');
-    title?.classList.add('ridi-title');
-    title?.append(el('span', { class: 'ridi ridi-mini' }, ridi(30)));
-    start(me, content, activities, areas);
-  }
+  const lists = await loadLists();
+  const content = renderShell({ name: me.full_name, role: me.can_drive ? 'הורה מסיע' : 'הורה', tone: me.can_drive ? 'sky' : 'aqua', title: 'אני רידי, סוכן ה-AI החכם שלך', me, nav: 'rides', noRidi: true });
+  const title = document.querySelector('.pgttl h1');
+  title?.classList.add('ridi-title');
+  title?.append(el('span', { class: 'ridi ridi-mini' }, ridi(30)));
+  start(me, content, lists);
 } catch {
   showLoadError();
 }
