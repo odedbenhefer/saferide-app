@@ -22,18 +22,18 @@ function sheetOptions(me) {
   const ride = me.can_drive
     ? opt('a', { href: 'new-ride.html' }, 'car', 'פתיחת הסעה', 'ספרו לרידי מתי ולאן נוסעים')
     : opt('div', { class: 'opt off', 'aria-disabled': 'true' }, 'car', 'פתיחת הסעה', 'עוד לא מורשים להסיע');
-  return [message('notifs.html?tab=talk&focus=1'), ride];
+  return [ride, message('notifs.html?tab=talk&focus=1')];
 }
 
 function addSheet(me) {
   const close = () => { sheet.hidden = true; fab.focus(); };
   const sheet = el('div', { class: 'sheet-bk', hidden: true, onclick: (event) => { if (event.target === sheet) close(); } },
     el('div', { class: 'menu', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'הוספה' },
-      el('h2', { class: 't2' }, 'מה תרצו להוסיף?'),
-      el('div', { class: 'opts' }, ...sheetOptions(me)),
-      el('button', { type: 'button', class: 'btn secondary block', onclick: close }, 'ביטול')));
+      el('div', { class: 'menu-hd' }, el('h2', { class: 't2' }, 'מה תרצו להוסיף?'),
+        el('button', { type: 'button', class: 'menu-x', 'aria-label': 'סגירה', onclick: close }, icon('x', 22))),
+      el('div', { class: 'opts' }, ...sheetOptions(me))));
   const fab = el('button', { type: 'button', class: 'fab', 'aria-label': 'הוספה', 'aria-haspopup': 'dialog',
-    onclick: () => { sheet.hidden = false; sheet.querySelector('a.opt, .btn').focus(); } }, icon('plus', 28));
+    onclick: () => { sheet.hidden = false; sheet.querySelector('a.opt').focus(); } }, icon('plus', 28));
   document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !sheet.hidden) close(); });
   return [fab, sheet];
 }
