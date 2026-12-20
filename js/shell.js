@@ -6,7 +6,7 @@ import { collapseHeader } from './collapse.js';
 import { distinctChildren, selectedChild, setSelectedChild } from './children.js';
 
 // me: the parent row, for the bottom bar and the child filter. nav: which bar item is active.
-export function renderShell({ name, role, tone, title, kick, heading, subtitle, wide, me, nav, back, signOutButton = !nav, onFilter, noRidi = false }) {
+export function renderShell({ name, role, tone, title, kick, heading, subtitle, hideTitle = false, wide, me, nav, back, signOutButton = !nav, onFilter, noRidi = false }) {
   const content = el('div', { class: 'stack' });
   const kids = me ? distinctChildren(me.children) : [];
   // as in the prototype: the small line says whose parent this is, the big line greets by first name
@@ -42,7 +42,7 @@ export function renderShell({ name, role, tone, title, kick, heading, subtitle, 
         nav && me && !noRidi ? ridiRow(me) : null),
       el('main', { class: 'sheet' },
         back ? el('a', { class: 'back', href: back.href }, icon('goback', 20), back.label) : null,
-        el('div', { class: 'pgttl' }, el('h1', { class: 't2' }, title), subtitle && el('p', { class: 'bsm mut' }, subtitle)),
+        el('div', { class: hideTitle ? 'pgttl sr-only' : 'pgttl' }, el('h1', { class: 't2' }, title), subtitle && el('p', { class: 'bsm mut' }, subtitle)),
         content,
         signOutButton ? el('p', { style: 'margin-top:24px' },
           el('button', { type: 'button', class: 'btn secondary block', onclick: signOut }, 'יציאה')) : null)));

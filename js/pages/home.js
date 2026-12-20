@@ -45,7 +45,7 @@ try {
   };
 
   const content = renderShell({ name: me.full_name, role: me.can_drive ? 'הורה מסיע' : 'הורה', tone: me.can_drive ? 'sky' : 'aqua',
-    title: 'בית', me, nav: 'home', onFilter: draw });
+    title: 'בית', hideTitle: true, me, nav: 'home', onFilter: draw });
   if (!me.children.length) content.append(el('p', { class: 'mut' }, 'אין ילד משויך לחשבון. מנהל החוג משייך ילדים להורים.'));
   else draw();
   if (me.children.length) {
