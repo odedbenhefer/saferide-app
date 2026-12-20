@@ -30,3 +30,7 @@
 
 `GEMINI_API_KEY` (סודי, נוצר ב-Google AI Studio), `GEMINI_MODEL` (ברירת מחדל `gemini-3.8-flash`), `GEMINI_FALLBACK_MODEL` (ברירת מחדל `gemini-3.5-flash-lite`). אחרי שינוי משתנה צריך פריסה מחדש.
 בדיקות ה-AI: `ai-tests.md` ו-`node scripts/run-ai-tests.mjs`.
+
+## רידי (סוכן ה-AI)
+
+`api/agent` ממיין משפט של הורה: פתיחת הסעה, חיפוש הסעה לילד, או שאלה על ההסעות והילדים. המודל רק ממיין. כל התשובות נבנות במסך `new-ride.html` (`js/agent-reply.js`) מהנתונים של ההורה עצמו, תחת כללי RLS. `api/ask` נשאר לבדיקות.
