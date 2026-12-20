@@ -57,11 +57,12 @@ function profileButton(me, name) {
   const details = me.role === 'admin' ? 'admin-profile.html' : 'profile.html';
   const sheet = el('div', { class: 'sheet-bk', hidden: true, onclick: (event) => { if (event.target === sheet) close(); } },
     el('div', { class: 'menu', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'הפרופיל שלי' },
-      el('div', {}, el('h2', { class: 't2' }, name), el('p', { class: 'bsm mut' }, me.role === 'admin' ? 'מנהל החוג' : me.can_drive ? 'הורה מסיע' : 'הורה')),
+      el('div', { class: 'menu-hd' },
+        el('div', {}, el('h2', { class: 't2' }, name), el('p', { class: 'bsm mut' }, me.role === 'admin' ? 'מנהל החוג' : me.can_drive ? 'הורה מסיע' : 'הורה')),
+        el('button', { type: 'button', class: 'menu-x', 'aria-label': 'סגירה', onclick: close }, icon('x', 22))),
       el('div', { class: 'opts' },
         opt('a', { href: details }, 'user', 'הפרטים שלי', me.role === 'admin' ? 'פרטים אישיים ועריכה' : 'פרטים אישיים, ילדים, חוגים ועריכה'),
-        opt('button', { type: 'button', onclick: signOut }, 'logout', 'יציאה', 'התנתקות מהמשתמש')),
-      el('button', { type: 'button', class: 'btn secondary block', onclick: close }, 'סגירה')));
+        opt('button', { type: 'button', onclick: signOut }, 'logout', 'יציאה', 'התנתקות מהמשתמש'))));
   const button = el('button', { type: 'button', class: 'prof-btn', 'aria-label': 'הפרופיל שלי', 'aria-haspopup': 'dialog',
     onclick: () => { sheet.hidden = false; sheet.querySelector('a.opt').focus(); } }, icon('person'));
   document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !sheet.hidden) close(); });

@@ -284,3 +284,6 @@ button.opt { font: inherit; }
 .detail .ic { color: var(--ink-muted); flex: none; }
 .act-line { display: flex; align-items: center; gap: var(--space-3); padding-top: var(--space-3); margin-top: var(--space-3); border-top: 1.5px solid var(--line); }
 .act-line .grow { display: flex; flex-direction: column; gap: 2px; }
+.menu-hd { align-items: flex-start; }
+.menu-x { flex: none; width: 40px; height: 40px; border: 0; border-radius: var(--r-full); background: var(--ground); color: var(--ink); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.menu-x:hover { background: var(--line); }
