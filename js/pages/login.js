@@ -1,5 +1,8 @@
 import { client } from '../supabase.js';
 import { goHomeIfSignedIn } from '../auth.js';
+import { ridi } from '../dom.js';
+
+document.getElementById('mascot').append(ridi(96));
 
 const form = document.getElementById('login');
 const message = document.getElementById('error');

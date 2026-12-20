@@ -76,7 +76,7 @@ export function createBoard({ me, lists }) {
 
   activitySelect.addEventListener('change', drawForm);
   const form = el('form', { class: 'card talkf', novalidate: true },
-    el('div', { class: 'field' }, el('label', { for: 'talk-act' }, 'חוג'), activitySelect, childLine),
+    el('div', { class: 'field' }, el('label', { for: 'talk-act' }, el('span', {}, 'חוג'), icon('ball')), activitySelect, childLine),
     el('div', { class: 'field' }, el('label', { for: 'talk-text' }, 'הודעה לקבוצה'), text),
     note, send);
   form.addEventListener('submit', async (event) => {
@@ -103,7 +103,7 @@ export function createBoard({ me, lists }) {
   drawList();
   load();
   return {
-    node: el('div', { class: 'stack' }, form, el('h2', { class: 'talk-sep t3' }, 'הודעות שנשלחו'), list),
+    node: el('div', { class: 'stack' }, form, el('h2', { class: 'talk-sep' }, el('span', {}, 'הודעות שנשלחו')), list),
     redraw: () => { drawForm(); drawList(); },
     focus: () => { text.scrollIntoView({ block: 'center' }); text.focus(); },
   };

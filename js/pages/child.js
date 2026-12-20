@@ -3,7 +3,8 @@ import { client } from '../supabase.js';
 import { requireSession } from '../auth.js';
 import { callApi } from '../api.js';
 import { renderShell, showLoadError } from '../shell.js';
-import { el, avatar, hebrewDay, shortDate } from '../dom.js';
+import { el, icon, avatar, hebrewDay, shortDate, statusChip, dirChip } from '../dom.js';
+import { ACTIVITY_ICON } from '../cards.js';
 import { weekdayOf } from '../../shared/dates.js';
 
 const REASONS = {
@@ -25,34 +26,40 @@ async function reportArrival(info, button, onDone) {
 }
 
 function direction(label, info, onDone) {
-  const state = info.covered ? el('span', { class: 'chip ok' }, '✓ מאושר')
-    : info.pending ? el('span', { class: 'chip wait' }, '◷ ממתינה') : el('span', { class: 'chip none' }, '— חסר');
-  const body = info.covered
-    ? el('div', { class: 'row' }, avatar(info.driver, 'sky'),
-      el('div', {}, el('div', { class: 't3' }, info.driver?.full_name ?? 'מסיע'),
-        el('div', { class: 'bsm mut' }, `שעת איסוף ${info.ride_time}`),
-        info.by_parent ? el('div', { class: 'cap mut' }, 'ההורה שלך מסיע') : null))
-    : el('p', { class: 'bsm mut' }, 'אין עדיין הסעה');
-  const arrived = info.covered && info.arrived_at ? el('span', { class: 'chip ok' }, '✓ הגענו בבטחה') : null;
-  const report = info.covered && info.can_report
-    ? el('button', { type: 'button', class: 'btn primary block', onclick: (event) => reportArrival(info, event.currentTarget, onDone) }, 'הגענו בבטחה') : null;
-  return el('div', { class: 'dirbox' }, el('div', { class: 'dir-hd' }, label, state), body, arrived, report);
+  const tone = label === 'הלוך' ? 'out' : 'back';
+  if (!info.covered) {
+    return el('div', { class: 'rrow empty' }, el('span', { class: 'av empty', 'aria-hidden': 'true' }, icon('minus', 18)),
+      el('div', { class: 'meta' }, el('span', { class: 'bsm mut' }, info.pending ? 'הבקשה ממתינה לאישור' : 'אין עדיין הסעה'),
+        info.pending ? el('div', { class: 'sub' }, statusChip('wait', 'clock', 'ממתינה')) : null),
+      dirChip(label));
+  }
+  const arrived = info.arrived_at ? statusChip('ok', 'shield', 'הגענו בבטחה') : null;
+  const report = info.can_report
+    ? el('button', { type: 'button', class: 'btn success block', onclick: (event) => reportArrival(info, event.currentTarget, onDone) }, icon('shield'), 'הגענו בבטחה') : null;
+  return el('div', { class: 'stack', style: 'gap:8px' },
+    el('div', { class: `rrow ${tone}` }, avatar(info.driver, tone === 'out' ? 'sky' : 'peach'),
+      el('div', { class: 'meta' }, el('span', { class: 'bs' }, info.driver?.full_name ?? 'מסיע'),
+        el('span', { class: 'cap mut' }, `שעת איסוף ${info.ride_time}`),
+        el('div', { class: 'sub' }, statusChip('ok', 'check', 'מאושר'), arrived, info.by_parent ? el('span', { class: 'cap mut' }, 'ההורה שלך מסיע') : null)),
+      dirChip(label)),
+    report);
 }
 
 function scheduleCard(item, onDone) {
   const { activity, date, assigned, reason, directions } = item;
   const time = directions.to.covered ? directions.to.ride_time : activity.start_time;
-  return el('section', { class: 'card' },
-    el('h2', { class: 't3' }, activity.name),
-    el('p', { class: 'bsm mut' }, `יום ${hebrewDay(weekdayOf(date))}, ${shortDate(date)}, ${time}`),
-    el('div', {}, assigned ? el('span', { class: 'chip ok lg' }, '✓ משובץ') : el('span', { class: 'chip none lg' }, '✕ לא משובץ')),
+  return el('section', { class: 'card ridecard' },
+    el('div', { class: 'act-top' }, el('div', { class: 'actic', 'aria-hidden': 'true' }, icon(ACTIVITY_ICON[activity.id] ?? 'ball', 26)),
+      el('div', { class: 'grow' }, el('h2', { class: 't3' }, `חוג ${activity.name}`),
+        el('div', { class: 'bsm mut' }, `יום ${hebrewDay(weekdayOf(date))}, ${shortDate(date)} · ${time}`)),
+      assigned ? statusChip('ok', 'check', 'משובץ', true) : statusChip('none', 'minus', 'לא משובץ', true)),
     reason ? el('p', { class: 'sub-state' }, REASONS[reason]) : null,
     direction('הלוך', directions.to, onDone), direction('חזור', directions.from, onDone));
 }
 
 try {
   const me = await requireSession('child');
-  const content = renderShell({ name: me.full_name, role: 'שלום,', tone: 'blush', title: 'השיבוץ שלי' });
+  const content = renderShell({ name: me.full_name, role: 'ילד', tone: 'blush', kick: 'הסעות לחוגים', heading: `שלום, ${me.full_name.split(' ')[0]}`, title: 'השיבוץ שלי' });
   let problem = null;
   const onDone = (message) => { problem = message; load(); };
   const load = async () => {

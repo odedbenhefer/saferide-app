@@ -3,7 +3,7 @@ import { client } from '../supabase.js';
 import { callApi } from '../api.js';
 import { requireSession } from '../auth.js';
 import { renderShell, showLoadError } from '../shell.js';
-import { el } from '../dom.js';
+import { el, icon } from '../dom.js';
 import { isPast, todayInJerusalem, weekdayOf } from '../../shared/dates.js';
 
 const MAX_TEXT = 300;
@@ -16,8 +16,8 @@ const hebrewDate = (iso) => `יום ${DAYS[weekdayOf(iso)]}, ${iso.split('-').re
 const directionName = (value) => (value === 'to' ? 'הלוך, אל החוג' : 'חזור, מהחוג');
 const areaTitle = (direction) => ({ to: 'אזור האיסוף', from: 'אזור ההורדה' }[direction] ?? 'אזור');
 const option = (value, label) => el('option', { value }, label);
-const field = (id, label, control) => el('div', { class: 'field' },
-  el('label', { for: id }, label), control, el('p', { class: 'err', id: `${id}-missing` }));
+const field = (id, label, control, iconName) => el('div', { class: 'field' },
+  el('label', { for: id }, el('span', {}, label), iconName ? icon(iconName) : null), control, el('p', { class: 'err', id: `${id}-missing` }));
 
 function start(me, content, activities, areas) {
   const activityName = (id) => activities.find((a) => a.id === id)?.name ?? id;
@@ -26,10 +26,10 @@ function start(me, content, activities, areas) {
 
   const text = el('textarea', { class: 'in', id: 'text', rows: 3, maxlength: MAX_TEXT,
     placeholder: 'למשל: נוסע ביום שני ב-16:30 מרמת אביב אל החוג, יש לי 3 מקומות' });
-  const askButton = el('button', { type: 'submit', class: 'btn primary block' }, 'מלאו לי את הפרטים');
+  const askButton = el('button', { type: 'submit', class: 'btn primary block' }, icon('sparkle'), 'מלאו לי את הפרטים');
   const askNote = el('p', { class: 'err', role: 'alert' });
   const askForm = el('form', { class: 'card' },
-    el('div', { class: 'field' }, el('label', { for: 'text' }, 'תארו את ההסעה במשפט'), text),
+    el('div', { class: 'field' }, el('label', { for: 'text' }, el('span', {}, 'תארו את ההסעה במשפט'), icon('sparkle')), text),
     askNote, askButton);
 
   const activity = el('select', { class: 'in', id: 'activity', name: 'activity' },
@@ -47,12 +47,12 @@ function start(me, content, activities, areas) {
   const childLine = el('p', { class: 'bsm' });
   const saveNote = el('p', { class: 'err', role: 'alert' });
   const saveButton = el('button', { type: 'submit', class: 'btn primary block' }, 'אישור ושמירה');
-  const areaField = field('area', 'אזור', area);
+  const areaField = field('area', 'אזור', area, 'pin');
   const rideForm = el('form', { class: 'card', hidden: true, novalidate: true },
     el('h2', { class: 't3' }, 'בדקו ותקנו'),
-    field('activity', 'חוג', activity), field('direction', 'כיוון', direction),
-    field('date', 'תאריך', date), dayHint, field('time', 'שעה', time), areaField,
-    field('seats', 'מקומות ברכב', seats), childLine, saveNote, saveButton);
+    field('activity', 'חוג', activity, 'ball'), field('direction', 'כיוון', direction, 'car'),
+    field('date', 'תאריך', date, 'cal'), dayHint, field('time', 'שעה', time, 'clock'), areaField,
+    field('seats', 'מקומות ברכב', seats, 'users'), childLine, saveNote, saveButton);
 
   const mark = (key, isMissing) => {
     const control = controls[key];
@@ -62,7 +62,7 @@ function start(me, content, activities, areas) {
 
   // the lines that depend on what is in the form now
   const refresh = () => {
-    areaField.querySelector('label').textContent = areaTitle(direction.value);
+    areaField.querySelector('label span').textContent = areaTitle(direction.value);
     dayHint.textContent = date.value ? hebrewDate(date.value) : '';
     const child = childFor(activity.value);
     const total = Number(seats.value);

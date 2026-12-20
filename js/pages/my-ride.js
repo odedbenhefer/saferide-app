@@ -40,7 +40,6 @@ try {
   await loadDriver();
   let weeks = 8;
   let current = me.can_drive ? 'mine' : 'join';
-  let mineTab = 'week';
   let notice = null; // { ok, message } shown after a decision
 
   // after a decision: show the answer, and load the rides again (also after a 409, so the screen shows the truth)
@@ -65,22 +64,18 @@ try {
     const thisWeek = shown.filter((r) => weekIndex(r.ride_date, ctx.now) <= 0);
     const later = shown.filter((r) => weekIndex(r.ride_date, ctx.now) >= 1);
     const card = (r) => driverRideCard(r, { lists, me, requests: driverRequests, people, onResult });
-    const waiting = (list) => list.reduce((n, r) => n + waitingFor(driverRequests, r).length, 0);
-    const weekView = () => (thisWeek.length ? el('div', { class: 'stack' }, thisWeek.map(card)) : el('p', { class: 'mut empty-msg' }, 'אין הסעות השבוע. אפשר לפתוח הסעה חדשה בכפתור הפלוס.'));
-    const laterView = () => {
-      if (!later.length) return el('p', { class: 'mut empty-msg' }, 'אין נסיעות עתידיות. אפשר לפתוח הסעה חדשה בכפתור הפלוס.');
-      const groups = new Map();
-      for (const ride of later) groups.set(weekIndex(ride.ride_date, ctx.now), [...(groups.get(weekIndex(ride.ride_date, ctx.now)) ?? []), ride]);
-      return el('div', { class: 'stack' }, [...groups].map(([index, list]) => {
-        const from = addDays(weekStart(todayInJerusalem(ctx.now)), index * 7);
-        const title = index === 1 ? 'שבוע הבא' : index === 2 ? 'בעוד שבועיים' : `${shortDate(from)}–${shortDate(addDays(from, 6))}`;
-        return el('section', { class: 'wk' }, el('h2', { class: 'sec-t' }, title), el('div', { class: 'stack' }, list.map(card)));
-      }));
-    };
-    return tabs([
-      { id: 'week', label: 'השבוע', badge: waiting(thisWeek), render: weekView },
-      { id: 'future', label: 'נסיעות עתידיות', badge: waiting(later), render: laterView },
-    ], mineTab, (id) => { mineTab = id; }).node;
+    // as in the prototype: one list, the week first, then a heading per later week
+    const parts = [];
+    if (thisWeek.length) parts.push(el('section', { class: 'wk' }, el('h2', { class: 'sec-t' }, 'השבוע'), el('div', { class: 'stack' }, thisWeek.map(card))));
+    const groups = new Map();
+    for (const ride of later) groups.set(weekIndex(ride.ride_date, ctx.now), [...(groups.get(weekIndex(ride.ride_date, ctx.now)) ?? []), ride]);
+    for (const [index, list] of groups) {
+      const from = addDays(weekStart(todayInJerusalem(ctx.now)), index * 7);
+      const range = `${shortDate(from)} עד ${shortDate(addDays(from, 6))}`;
+      const named = index === 1 ? 'שבוע הבא' : index === 2 ? 'בעוד שבועיים' : '';
+      parts.push(el('section', { class: 'wk' }, el('h2', { class: 'sec-t' }, named || range, named ? el('span', { class: 'cap mut' }, range) : null), el('div', { class: 'stack' }, list.map(card))));
+    }
+    return parts.length ? el('div', { class: 'stack' }, parts) : el('p', { class: 'mut empty-msg' }, 'אין הסעות. אפשר לפתוח הסעה חדשה בכפתור הפלוס.');
   };
 
   let view;

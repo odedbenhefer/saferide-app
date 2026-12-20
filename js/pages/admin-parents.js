@@ -3,10 +3,11 @@ import { client } from '../supabase.js';
 import { requireSession, PARENT_COLUMNS } from '../auth.js';
 import { loadLists } from '../lists.js';
 import { renderShell, showLoadError } from '../shell.js';
-import { el, tabs } from '../dom.js';
+import { el, tabs, statusChip } from '../dom.js';
 import { todayInJerusalem } from '../../shared/dates.js';
 
 const hebrewDate = (iso) => (iso ? `אימות אחרון: ${iso.split('-').reverse().join('.')}` : 'עוד לא אומת');
+const verifiedChip = (at) => (at ? statusChip('verified', 'shield', 'מאומת על ידי החוג') : statusChip('wait', 'clock', 'ממתין לאימות'));
 const status = (checked) => (checked ? 'verified' : 'not_verified');
 
 function parentRow(parent) {
@@ -15,14 +16,16 @@ function parentRow(parent) {
   const hasChild = parent.children.length > 0;
   const date = el('div', { class: 'cap mut' }, hebrewDate(parent.verified_at));
   const note = el('span', { role: 'status' });
+  const stateChip = el('div', {}, verifiedChip(parent.verified_at));
   const save = el('button', { type: 'submit', class: 'btn primary sm' }, 'שמירה');
   const form = el('form', { class: 'card prow', 'aria-label': parent.full_name },
     el('div', { class: 'row' },
       el('span', { class: 'av aqua', 'aria-hidden': 'true' }, parent.full_name.charAt(0)),
-      el('div', {},
+      el('div', { class: 'grow' },
         el('div', { class: 't3' }, parent.full_name),
         el('div', { class: 'bsm mut' }, [...new Set(parent.children.map((c) => c.name))].join(', ') || 'אין ילד משויך'),
-        date)),
+        date),
+      stateChip),
     el('div', { class: 'checks' },
       // every driving parent has a child in the activity, so the box is closed without one
       box('can_drive', 'מורשה להסיע', parent.can_drive, !hasChild && !parent.can_drive),
@@ -52,8 +55,8 @@ function parentRow(parent) {
     } catch { /* reported below */ }
     save.disabled = false;
     note.className = saved ? 'done' : 'err';
-    note.textContent = saved ? '✓ נשמר' : 'השמירה לא הצליחה';
-    if (saved) date.textContent = hebrewDate(today);
+    note.textContent = saved ? 'נשמר' : 'השמירה לא הצליחה';
+    if (saved) { date.textContent = hebrewDate(today); stateChip.replaceChildren(verifiedChip(today)); }
   });
   return form;
 }

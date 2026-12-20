@@ -4,7 +4,7 @@ import { client } from '../supabase.js';
 import { requireSession } from '../auth.js';
 import { loadLists } from '../lists.js';
 import { renderShell, showLoadError } from '../shell.js';
-import { el, tabs, hebrewDay, shortDate } from '../dom.js';
+import { el, icon, tabs, hebrewDay, shortDate } from '../dom.js';
 import { createBoard } from '../talk.js';
 import { fetchRequests, fetchDriverRequests, fetchPeople } from '../requests.js';
 import { requestState, REQUEST_TEXT } from '../../shared/rules.js';
@@ -17,12 +17,15 @@ import { weekdayOf, todayInJerusalem } from '../../shared/dates.js';
 const approvedByDriver = (request) => (request.status_out === 'approved' && request.out.driver_id !== request.parent_id)
   || (request.status_back === 'approved' && request.back.driver_id !== request.parent_id);
 
+// the head of a notification card: icon square, title and the line under it (as in the prototype)
+const head = (kind, iconName, title, meta) => el('div', { class: 'act-top' }, el('div', { class: `actic ${kind}`, 'aria-hidden': 'true' }, icon(iconName, 26)),
+  el('div', { class: 'grow' }, el('h2', { class: 't3' }, title), el('p', { class: 'bsm mut' }, meta)));
+
 function approvedCard(request, me, lists) {
   const child = me.children.find((c) => c.id === request.child_id);
   const state = requestState(request);
   return el('section', { class: 'card' },
-    el('h2', { class: 't3' }, 'בקשת הצטרפות אושרה'),
-    el('p', { class: 'bsm mut' }, `${child?.name ?? ''} · ${lists.activityName[request.out.activity_id] ?? ''} · יום ${hebrewDay(weekdayOf(request.out.ride_date))} · ${shortDate(request.out.ride_date)}`),
+    head('ok', 'check', 'בקשת הצטרפות אושרה', `${child?.name ?? ''} · ${lists.activityName[request.out.activity_id] ?? ''} · יום ${hebrewDay(weekdayOf(request.out.ride_date))}, ${shortDate(request.out.ride_date)}`),
     requestRow('הלוך', request.out, request.status_out, request.parent_id, lists.areaName),
     requestRow('חזור', request.back, request.status_back, request.parent_id, lists.areaName),
     el('p', { class: 'sub-state' }, REQUEST_TEXT[state]));
@@ -69,8 +72,7 @@ try {
   const newRequestCard = ({ request, ride }) => {
     const child = people.child[request.child_id] ?? 'ילד';
     return el('section', { class: 'card' },
-      el('h2', { class: 't3' }, 'בקשת הצטרפות חדשה'),
-      el('p', { class: 'bsm mut' }, `${lists.activityName[ride.activity_id] ?? ''} · יום ${hebrewDay(weekdayOf(ride.ride_date))} · ${shortDate(ride.ride_date)} · ${ride.ride_time.slice(0, 5)}`),
+      head('wait', 'users', 'בקשת הצטרפות חדשה', `${lists.activityName[ride.activity_id] ?? ''} · יום ${hebrewDay(weekdayOf(ride.ride_date))}, ${shortDate(ride.ride_date)} · ${ride.ride_time.slice(0, 5)}`),
       pendingBlock(request, ride, { lists, people, onResult }));
   };
 

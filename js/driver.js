@@ -1,14 +1,14 @@
 // What a driver sees of a ride: the approved children, and the requests that wait for a decision (features 15 and 16).
-import { el, hebrewDay, shortDate } from './dom.js';
+import { el, icon, hebrewDay, shortDate, statusChip, dirChip } from './dom.js';
 import { client } from './supabase.js';
 import { callApi } from './api.js';
-import { requestRow, STATUS_CHIP } from './cards.js';
+import { requestRow, STATUS_CHIP, ACTIVITY_ICON } from './cards.js';
 import { weekdayOf, isPast, reportWindow } from '../shared/dates.js';
 
 export const dirOf = (ride) => (ride.direction === 'to' ? 'out' : 'back');
 const other = (d) => (d === 'out' ? 'back' : 'out');
 const label = (d) => (d === 'out' ? 'הלוך' : 'חזור');
-const STATUS = { open: 'פתוחה', full: 'מלאה', cancelled: 'בוטלה', completed: 'הושלמה' };
+const STATUS = { open: ['ok', 'check', 'פתוחה'], full: ['none', 'minus', 'מלאה'], cancelled: ['no', 'x', 'בוטלה'], completed: ['ok', 'check', 'הושלמה'] };
 
 export const seatsLine = (ride) => (ride.seats_free === 0 ? 'אין מקומות פנויים' : ride.seats_free === 1 ? 'מקום פנוי אחד' : `${ride.seats_free} מקומות פנויים`);
 
@@ -67,16 +67,16 @@ export function rideActions(ride, { onResult, now = new Date() }) {
   const buttons = [];
   const all = () => buttons;
   const arrival = ride.status !== 'cancelled' && reportWindow(ride, now) === 'open'
-    ? el('button', { type: 'button', class: 'btn primary block', onclick: () => endAction('report_arrival', ride, all(), onResult) }, 'הגענו בבטחה') : null;
+    ? el('button', { type: 'button', class: 'btn success block', onclick: () => endAction('report_arrival', ride, all(), onResult) }, icon('shield'), 'הגענו בבטחה') : null;
   const complete = live && isPast(ride.ride_date, ride.ride_time.slice(0, 5), now)
-    ? el('button', { type: 'button', class: 'btn secondary block', onclick: () => endAction('complete', ride, all(), onResult) }, 'סימון כהושלמה') : null;
+    ? el('button', { type: 'button', class: 'btn secondary block', onclick: () => endAction('complete', ride, all(), onResult) }, icon('flag'), 'סימון כהושלמה') : null;
   const dialog = live ? el('dialog', { class: 'confirm', 'aria-labelledby': `cancel-t-${ride.id}` },
     el('h3', { class: 't3', id: `cancel-t-${ride.id}` }, 'לבטל את ההסעה?'),
     el('p', {}, 'כל הבקשות להסעה הזאת יבוטלו, גם הכיוון השני שלהן, והורים יצטרכו למצוא הסעה אחרת. אי אפשר לבטל את הביטול.'),
     el('div', { class: 'row' },
       el('button', { type: 'button', class: 'btn danger', onclick: () => { dialog.close(); endAction('cancel', ride, all(), onResult); } }, 'כן, לבטל את ההסעה'),
       el('button', { type: 'button', class: 'btn secondary', onclick: () => dialog.close() }, 'לא, להשאיר'))) : null;
-  const cancel = live ? el('button', { type: 'button', class: 'btn secondary block', onclick: () => dialog.showModal() }, 'ביטול הסעה') : null;
+  const cancel = live ? el('button', { type: 'button', class: 'btn danger block', onclick: () => dialog.showModal() }, icon('x'), 'ביטול הסעה') : null;
   buttons.push(...[arrival, complete, cancel].filter(Boolean));
   const shown = [arrival, complete, cancel, dialog].filter(Boolean);
   return shown.length ? el('div', { class: 'stack' }, ...shown) : null;
@@ -103,8 +103,8 @@ export function pendingBlock(request, ride, { lists, people, onResult }) {
 
 const otherChip = (q, d) => {
   const o = other(d);
-  const [tone, text] = STATUS_CHIP[q[`status_${o}`]];
-  return el('span', { class: `chip ${tone}` }, `${label(o)}: ${text}`);
+  const [tone, iconName, text] = STATUS_CHIP[q[`status_${o}`]];
+  return statusChip(tone, iconName, `${label(o)}: ${text}`);
 };
 
 // The card of one ride I drive.
@@ -115,19 +115,23 @@ export function driverRideCard(ride, { lists, me, requests, people, onResult }) 
   const ownChild = ride.driver_child_id ? me.children.find((c) => c.id === ride.driver_child_id) : null;
   const ownRequest = ownChild ? requests.find((q) => q.parent_id === me.id && q.child_id === ownChild.id && q[`${d}_ride_id`] === ride.id) : null;
   const count = approved.length + (ownChild ? 1 : 0);
-  const line = (key, value) => el('div', { class: 'kv' }, el('span', { class: 'mut' }, key), el('span', {}, value));
-  const kid = (name, chips) => el('div', { class: 'ride-row' }, el('div', { class: 'rr-main' }, el('div', { class: 'name' }, name)), ...chips);
-  return el('section', { class: 'card' },
-    el('div', { class: 'row', style: 'justify-content:space-between' },
-      el('h3', { class: 't3' }, `${lists.activityName[ride.activity_id]} · ${label(d)}`),
-      el('span', { class: `chip ${ride.status === 'open' ? 'ok' : 'none'}` }, STATUS[ride.status])),
-    el('p', { class: 'bsm mut' }, `יום ${hebrewDay(weekdayOf(ride.ride_date))} · ${shortDate(ride.ride_date)} · ${ride.ride_time.slice(0, 5)}`),
-    line(d === 'out' ? 'אזור האיסוף' : 'אזור ההורדה', lists.areaName[ride.area_id] ?? ride.area_id),
-    line('מקומות', seatsLine(ride)),
-    line('ילדים', `${count}/${ride.seats_total}`),
-    count ? el('div', { class: 'stack' },
-      ownChild ? kid(ownChild.name, [el('span', { class: 'chip ok' }, 'ילד המסיע'),
-        ownRequest ? otherChip(ownRequest, d) : el('span', { class: 'chip none' }, `טרם נשלחה בקשה ל${label(other(d))}`)]) : null,
+  const occupied = ride.seats_total - ride.seats_free;
+  const kid = (name, chips) => el('div', { class: `rrow ${d}` }, el('span', { class: 'av blush', 'aria-hidden': 'true' }, name.charAt(0)),
+    el('div', { class: 'meta' }, el('span', { class: 'bs' }, name), el('div', { class: 'sub' }, ...chips)));
+  return el('section', { class: 'card ridecard' },
+    el('div', { class: 'act-top' },
+      el('div', { class: 'actic', 'aria-hidden': 'true' }, icon(ACTIVITY_ICON[ride.activity_id] ?? 'ball', 26)),
+      el('div', { class: 'grow' }, el('h3', { class: 't3' }, `חוג ${lists.activityName[ride.activity_id]}`),
+        el('div', { class: 'bsm mut' }, `יום ${hebrewDay(weekdayOf(ride.ride_date))}, ${shortDate(ride.ride_date)} · ${ride.ride_time.slice(0, 5)}`)),
+      dirChip(label(d))),
+    el('div', { class: 'meter' }, el('span', { class: 'bars', 'aria-hidden': 'true' },
+      ...Array.from({ length: ride.seats_total }, (_, i) => el('i', { class: i < occupied ? 'on' : '' }))),
+      el('span', { class: 'cap mut' }, ride.seats_free === 0 ? 'מלאה' : `${occupied} מתוך ${ride.seats_total} תפוסים · ${ride.seats_free === 1 ? 'מקום פנוי אחד' : `${ride.seats_free} פנויים`}`)),
+    el('div', { class: 'sub-line' }, statusChip(...STATUS[ride.status]),
+      el('span', { class: 'cap mut addr' }, icon('pin', 14), `${d === 'out' ? 'איסוף' : 'הורדה'}: ${lists.areaName[ride.area_id] ?? ride.area_id}`)),
+    count ? el('div', { class: 'rows' },
+      ownChild ? kid(ownChild.name, [statusChip('ok', 'check', 'ילד המסיע'),
+        ownRequest ? otherChip(ownRequest, d) : statusChip('none', 'minus', `טרם נשלחה בקשה ל${label(other(d))}`)]) : null,
       ...approved.map((q) => kid(people.child[q.child_id] ?? 'ילד', [otherChip(q, d)]))) : null,
     waiting.length ? el('div', { class: 'stack' }, el('h4', { class: 'sec-t' }, `בקשות ממתינות (${waiting.length})`),
       ...waiting.map((q) => pendingBlock(q, ride, { lists, people, onResult }))) : null,

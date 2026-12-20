@@ -12,25 +12,27 @@ const ADMIN_ITEMS = [
   { id: 'msgs', label: 'הודעות', href: 'admin-msgs.html', icon: 'chat' },
 ];
 
+// The plus sheet, as in the prototype: "what would you like to add", an option card each, and a cancel button.
 function sheetOptions(me) {
-  const option = (href, label, name) => el('a', { class: 'menu-item', href }, el('span', { class: 'menu-ic' }, icon(name)), label);
-  if (me.role === 'admin') return [option('admin-msgs.html?focus=1', 'כתיבת הודעה', 'chat')];
+  const opt = (tag, props, name, title, sub) => el(tag, { class: 'opt', ...props }, el('span', { class: 'actic', 'aria-hidden': 'true' }, icon(name, 26)),
+    el('span', { class: 'grow' }, el('span', { class: 'bs' }, title), el('span', { class: 'cap mut' }, sub)));
+  const message = (href) => opt('a', { href }, 'edit', 'כתיבת הודעה', 'פרסום הודעה בלוח ההודעות השיתופי');
+  if (me.role === 'admin') return [message('admin-msgs.html?focus=1')];
   const ride = me.can_drive
-    ? option('new-ride.html', 'פתיחת הסעה', 'car')
-    : el('div', { class: 'menu-item off', 'aria-disabled': 'true' }, el('span', { class: 'menu-ic' }, icon('car')),
-      el('span', {}, 'פתיחת הסעה', el('span', { class: 'cap mut', style: 'display:block' }, 'עוד לא מורשים להסיע')));
-  return [ride, option('notifs.html?tab=talk&focus=1', 'כתיבת הודעה', 'chat')];
+    ? opt('a', { href: 'new-ride.html' }, 'car', 'פתיחת הסעה', 'ספרו לרידי מתי ולאן נוסעים')
+    : opt('div', { class: 'opt off', 'aria-disabled': 'true' }, 'car', 'פתיחת הסעה', 'עוד לא מורשים להסיע');
+  return [message('notifs.html?tab=talk&focus=1'), ride];
 }
 
 function addSheet(me) {
   const close = () => { sheet.hidden = true; fab.focus(); };
   const sheet = el('div', { class: 'sheet-bk', hidden: true, onclick: (event) => { if (event.target === sheet) close(); } },
     el('div', { class: 'menu', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'הוספה' },
-      el('div', { class: 'menu-hd' }, el('h2', { class: 't3' }, 'הוספה'),
-        el('button', { type: 'button', class: 'icon-btn', 'aria-label': 'סגירה', onclick: close }, icon('close'))),
-      ...sheetOptions(me)));
+      el('h2', { class: 't2' }, 'מה תרצו להוסיף?'),
+      el('div', { class: 'opts' }, ...sheetOptions(me)),
+      el('button', { type: 'button', class: 'btn secondary block', onclick: close }, 'ביטול')));
   const fab = el('button', { type: 'button', class: 'fab', 'aria-label': 'הוספה', 'aria-haspopup': 'dialog',
-    onclick: () => { sheet.hidden = false; sheet.querySelector('.menu-item, .icon-btn').focus(); } }, icon('plus', 28));
+    onclick: () => { sheet.hidden = false; sheet.querySelector('a.opt, .btn').focus(); } }, icon('plus', 28));
   document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !sheet.hidden) close(); });
   return [fab, sheet];
 }

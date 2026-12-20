@@ -10,6 +10,9 @@
   --display: "Rubik", "Heebo", system-ui, sans-serif; --sans: "Heebo", "Rubik", system-ui, sans-serif;
   --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 20px; --space-6: 24px; --space-8: 32px;
   --r-md: 16px; --r-btn: 18px; --r-card: 24px; --r-sheet: 34px; --r-full: 999px;
+  --tint-peach: #FFD0B5; --row-out: #F3F5FF; --row-back: #FFF5EE; --back-bg: #FFE3D2; --back-fg: #9A4310; --out-fg: #2E47B8;
+  --verified-bg: #E6F7EE; --wait-bg: #FFF1C7; --wait-fg: #7A5300; --note-bg: #FFF6DA; --no-bg: #FFE0E6; --no-line: #E3B8C4;
+  --success: #17663A; --on-success: #FFFFFF;
   color-scheme: light;
 }
 :root { --ridi: #FF7A9A; --accent-text: #C92F58; --tab-line: #E5486F; --out-bg: #DCE3FF; --shadow-fab: 0 8px 22px rgba(30, 35, 64, .2); --shadow-nav: 0 -6px 20px rgba(30, 35, 64, .06); }

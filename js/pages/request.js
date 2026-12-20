@@ -3,14 +3,15 @@ import { client } from '../supabase.js';
 import { requireSession } from '../auth.js';
 import { loadLists } from '../lists.js';
 import { renderShell, showLoadError } from '../shell.js';
-import { el, avatar, hebrewDay, shortDate } from '../dom.js';
+import { el, icon, avatar, hebrewDay, shortDate, statusChip } from '../dom.js';
 import { fetchOpenRides, buildCards, isVerified } from '../matching.js';
 import { fetchRequests, fetchOwnChildRides } from '../requests.js';
+import { ACTIVITY_ICON } from '../cards.js';
 import { REQUEST_TEXT } from '../../shared/rules.js';
 import { weekdayOf } from '../../shared/dates.js';
 
 const seatsText = (n) => (n === 1 ? 'מקום פנוי אחד' : `${n} מקומות פנויים`);
-const status = (ok, yes, no) => el('span', { class: `chip ${ok ? 'ok' : 'none'}` }, ok ? `✓ ${yes}` : `✕ ${no}`);
+const status = (ok, yes, no) => statusChip(ok ? 'ok' : 'none', ok ? 'check' : 'x', ok ? yes : no);
 
 // Who drives: photo, name, the group verification and the two main documents. An unverified driver is shown in grey.
 function driverBlock(driver, activityName) {
@@ -20,24 +21,27 @@ function driverBlock(driver, activityName) {
       el('div', {}, el('div', { class: 'name t3' }, driver?.full_name ?? 'מסיע'),
         el('div', { class: 'cap mut' }, `חוג ${activityName}`))),
     el('div', { class: 'chips' },
-      verified ? el('span', { class: 'chip ok' }, '✓ הורה מאומת על ידי החוג') : el('span', { class: 'chip none' }, 'הורה לא מאומת'),
+      verified ? statusChip('verified', 'shield', 'מאומת על ידי החוג') : statusChip('none', 'minus', 'הורה לא מאומת'),
       status(driver?.license_status === 'verified', 'רישיון מאומת', 'רישיון לא מאומת'),
       status(driver?.insurance_status === 'verified', 'ביטוח מאומת', 'ביטוח לא מאומת')));
 }
 
-function directionSection({ name, label, rides, mine, lists, activityName }) {
-  const title = el('h2', { class: 't3' }, label);
+// the direction heading is a large chip, as in the prototype
+const heading = (name) => (name === 'out' ? statusChip('out', 'out', 'הלוך · אל החוג', true) : statusChip('back', 'back', 'חזור · הביתה', true));
+
+function directionSection({ name, rides, mine, lists, activityName }) {
+  const title = el('h2', { class: 'sec-t' }, heading(name));
   if (mine) {
-    return el('section', { class: 'dirbox' }, title,
+    return el('section', { class: 'dirbox plain' }, title,
       el('div', { class: 'pick fixed' }, el('div', {},
         el('div', { class: 'name t3' }, 'הילד כבר בהסעה שלך'),
         el('div', { class: 'bsm mut' }, `${mine.ride_time.slice(0, 5)} · ${lists.areaName[mine.area_id] ?? mine.area_id}`)),
-      el('span', { class: 'chip ok' }, '✓ מסודר')));
+      statusChip('ok', 'check', 'מסודר')));
   }
   if (!rides.length) {
-    return el('section', { class: 'dirbox' }, title, el('p', { class: 'mut' }, name === 'out' ? 'אין עדיין הסעת הלוך' : 'אין עדיין הסעת חזור'));
+    return el('section', { class: 'dirbox plain' }, title, el('p', { class: 'mut' }, name === 'out' ? 'אין עדיין הסעת הלוך' : 'אין עדיין הסעת חזור'));
   }
-  return el('fieldset', { class: 'dirbox', style: 'border:1.5px solid var(--line)' }, el('legend', { class: 't3' }, label),
+  return el('fieldset', { class: 'dirbox plain' }, el('legend', { class: 'sec-t' }, heading(name)),
     rides.map((ride) => el('label', { class: 'pick' },
       el('input', { type: 'radio', name, value: ride.id }),
       el('div', { class: 'stack', style: 'gap:8px;flex:1' }, driverBlock(ride.driver, activityName),
@@ -70,7 +74,7 @@ try {
     const submit = el('button', { type: 'submit', class: 'btn primary block', disabled: true }, 'בקשת הצטרפות');
     const help = el('p', { class: 'bsm help', role: 'status' });
     const note = el('p', { class: 'err', role: 'alert' });
-    const when = `יום ${hebrewDay(weekdayOf(date))} · ${shortDate(date)}`;
+    const when = `יום ${hebrewDay(weekdayOf(date))}, ${shortDate(date)}`;
     const chosen = (name) => form.querySelector(`input[name="${name}"]:checked`)?.value ?? '';
     const ready = () => (card.mine.to || chosen('out')) && (card.mine.from || chosen('back'));
     const refresh = () => {
@@ -79,11 +83,13 @@ try {
       help.textContent = card.mine.to && card.mine.from ? 'הילד כבר בשתי ההסעות שלך.' : missing.length ? missing.join('. ') + '.' : ready() ? '' : 'בחרו הסעת הלוך והסעת חזור.';
     };
     form.append(
-      el('section', { class: 'card' }, el('div', { class: 'row' }, el('span', { class: 'av blush', 'aria-hidden': 'true' }, child.name.charAt(0)),
-        el('div', {}, el('div', { class: 't3' }, child.name), el('div', { class: 'bsm mut' }, `${activity.name} · ${when}`))),
-      el('p', { class: 'why bsm' }, `מתאים ל${child.name}: חוג ${activity.name}, אזור ${lists.areaName[child.area_id]}, יום ${hebrewDay(weekdayOf(date))}.`)),
-      directionSection({ name: 'out', label: 'הלוך (אל החוג)', rides: card.to, mine: card.mine.to, lists, activityName: activity.name }),
-      directionSection({ name: 'back', label: 'חזור (מהחוג)', rides: card.from, mine: card.mine.from, lists, activityName: activity.name }),
+      el('section', { class: 'card' },
+        el('div', { class: 'act-top' }, el('div', { class: 'actic', 'aria-hidden': 'true' }, icon(ACTIVITY_ICON[activity.id] ?? 'ball', 26)),
+          el('div', { class: 'grow' }, el('h2', { class: 't3' }, `חוג ${activity.name}`), el('div', { class: 'bsm mut' }, when))),
+        el('div', { class: 'row' }, el('span', { class: 'av blush', 'aria-hidden': 'true' }, child.name.charAt(0)), el('span', { class: 'bs' }, child.name)),
+      el('p', { class: 'why' }, icon('sparkle', 18), el('span', {}, `מתאים ל${child.name}: חוג ${activity.name}, אזור ${lists.areaName[child.area_id]}, יום ${hebrewDay(weekdayOf(date))}.`))),
+      directionSection({ name: 'out', rides: card.to, mine: card.mine.to, lists, activityName: activity.name }),
+      directionSection({ name: 'back', rides: card.from, mine: card.mine.from, lists, activityName: activity.name }),
       submit, help, note);
     form.addEventListener('change', () => { note.textContent = ''; refresh(); });
     form.addEventListener('submit', async (event) => {

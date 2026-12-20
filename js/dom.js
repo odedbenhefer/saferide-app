@@ -11,20 +11,57 @@ export function el(tag, props = {}, ...children) {
   return node;
 }
 
-export const chip = (ok, yes, no) => el('span', { class: `chip ${ok ? 'ok' : 'none'}` }, ok ? `✓ ${yes}` : `✕ ${no}`);
+export const chip = (ok, yes, no) => el('span', { class: `chip ${ok ? 'ok' : 'none'}` }, icon(ok ? 'check' : 'x', 14), ok ? yes : no);
+// A status chip with an icon, as in the prototype: kind is ok, wait, no, none, out or back.
+export const statusChip = (kind, iconName, text, large = false) => el('span', { class: `chip ${kind}${large ? ' lg' : ''}` }, icon(iconName, large ? 16 : 14), text);
+// The direction chip of a ride row: blue arrow for the way there, peach arrow for the way back.
+export const dirChip = (label) => (label === 'הלוך' ? statusChip('out', 'out', label) : statusChip('back', 'back', label));
 
+// Line icons of the prototype (24 grid, round caps), as [tag, attributes] pairs. Aliases: person, close, overview, chevron, goback (the way back on screens).
 const ICONS = {
-  home: ['M3 11.5 12 4l9 7.5', 'M5 10v10h5v-6h4v6h5V10'],
-  car: ['M5 16.5 6.6 11a2 2 0 0 1 1.9-1.4h7a2 2 0 0 1 1.9 1.4L19 16.5', 'M4 16.5h16V19H4z', 'M7 19v1.5', 'M17 19v1.5'],
-  bell: ['M6 17v-6a6 6 0 1 1 12 0v6l1.5 2h-15z', 'M10 21h4'],
-  plus: ['M12 5v14', 'M5 12h14'],
-  person: ['M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', 'M4 21a8 8 0 0 1 16 0'],
-  chevron: ['M6 9l6 6 6-6'],
-  close: ['M6 6l12 12', 'M18 6 6 18'],
-  back: ['M9 5l7 7-7 7'],
-  chat: ['M4 5h16v11H9l-5 4z'],
-  send: ['M4 12 20 4l-4 16-4-7z'],
-  overview: ['M4 4h7v7H4z', 'M13 4h7v7h-7z', 'M4 13h7v7H4z', 'M13 13h7v7h-7z'],
+  check: [['path',{d:'M5 12.5l4.5 4.5L19 7.5'}]],
+  clock: [['circle',{cx:'12',cy:'12',r:'9'}],['path',{d:'M12 7v5l3 2'}]],
+  minus: [['path',{d:'M5 12h14'}]],
+  x: [['path',{d:'M6 6l12 12M18 6L6 18'}]],
+  shield: [['path',{d:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z'}],['path',{d:'M8.5 12l2.5 2.5 4.5-5'}]],
+  out: [['path',{d:'M19 12H5M11 6l-6 6 6 6'}]],
+  back: [['path',{d:'M5 12h14M13 6l6 6-6 6'}]],
+  goback: [['path',{d:'M9 5l7 7-7 7'}]],
+  plus: [['path',{d:'M12 5v14M5 12h14'}]],
+  home: [['path',{d:'M4 11l8-7 8 7'}],['path',{d:'M6 10v9h12v-9'}],['path',{d:'M10 19v-5h4v5'}]],
+  car: [['path',{d:'M6 11l1.5-4.2A2 2 0 0 1 9.4 5.5h5.2a2 2 0 0 1 1.9 1.3L18 11'}],['rect',{x:'3',y:'11',width:'18',height:'6.5',rx:'2'}],['path',{d:'M6.5 17.5V20M17.5 17.5V20'}],['circle',{cx:'7.5',cy:'14.2',r:'.9'}],['circle',{cx:'16.5',cy:'14.2',r:'.9'}]],
+  user: [['circle',{cx:'12',cy:'8',r:'4'}],['path',{d:'M4 20c0-4 3.6-6 8-6s8 2 8 6'}]],
+  users: [['circle',{cx:'9',cy:'8',r:'3.5'}],['path',{d:'M2.5 20c0-3.5 3-5.5 6.5-5.5s6.5 2 6.5 5.5'}],['circle',{cx:'17',cy:'9',r:'2.5'}],['path',{d:'M17 14c3 0 4.5 2 4.5 4.5'}]],
+  sparkle: [['path',{d:'M11 3l1.9 5.1L18 10l-5.1 1.9L11 17l-1.9-5.1L4 10l5.1-1.9z'}],['path',{d:'M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z'}]],
+  bell: [['path',{d:'M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z'}],['path',{d:'M10 21h4'}]],
+  ball: [['circle',{cx:'12',cy:'12',r:'9'}],['path',{d:'M3 12h18M12 3v18'}],['path',{d:'M5.5 5.5c4 3 4 10 0 13M18.5 5.5c-4 3-4 10 0 13'}]],
+  judo: [['circle',{cx:'12',cy:'5',r:'2.5'}],['path',{d:'M8 21l2.5-7M16 21l-2.5-7M5.5 10.5l6.5 2.5 6.5-2.5M9 14h6'}]],
+  palette: [['path',{d:'M12 3a9 9 0 1 0 0 18c1.5 0 2-1 1.5-2-.7-1.5.3-3 2-3H18a3 3 0 0 0 3-3c0-5-4-10-9-10z'}],['circle',{cx:'8',cy:'11',r:'1'}],['circle',{cx:'12',cy:'7.5',r:'1'}],['circle',{cx:'16',cy:'11',r:'1'}]],
+  music: [['path',{d:'M9 18V6l10-2v12'}],['circle',{cx:'7',cy:'18',r:'2.5'}],['circle',{cx:'17',cy:'16',r:'2.5'}]],
+  chevron: [['path',{d:'M5 9l7 7 7-7'}]],
+  fwd: [['path',{d:'M9 5l7 7-7 7'}]],
+  up: [['path',{d:'M5 15l7-7 7 7'}]],
+  down: [['path',{d:'M5 9l7 7 7-7'}]],
+  info: [['circle',{cx:'12',cy:'12',r:'9'}],['path',{d:'M12 11v5M12 8h.01'}]],
+  alert: [['path',{d:'M12 3l10 18H2z'}],['path',{d:'M12 10v5M12 18h.01'}]],
+  search: [['circle',{cx:'11',cy:'11',r:'6.5'}],['path',{d:'M16 16l4.5 4.5'}]],
+  cal: [['rect',{x:'4',y:'5',width:'16',height:'15',rx:'3'}],['path',{d:'M8 3v4M16 3v4M4 10h16'}]],
+  send: [['path',{d:'M21 3L10 14M21 3l-7 18-4-7-7-4z'}]],
+  edit: [['path',{d:'M4 20h4L19 9l-4-4L4 16z'}]],
+  trash: [['path',{d:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13'}]],
+  pin: [['path',{d:'M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11z'}],['circle',{cx:'12',cy:'10',r:'2.5'}]],
+  phone: [['path',{d:'M6 3h4l2 5-2.5 1.5a11 11 0 0 0 5 5L16 12l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 4 5a2 2 0 0 1 2-2z'}]],
+  mail: [['rect',{x:'3',y:'5',width:'18',height:'14',rx:'2'}],['path',{d:'M3 7l9 6 9-6'}]],
+  flag: [['path',{d:'M5 21V4M5 4h11l-2 4 2 4H5'}]],
+  mega: [['path',{d:'M3 10v4l12 5V5z'}],['path',{d:'M7 15l1 5h3l-1-4'}],['path',{d:'M18 9c1.5 1 1.5 5 0 6'}]],
+  sliders: [['path',{d:'M4 7h9M17 7h3M4 17h3M11 17h9'}],['circle',{cx:'15',cy:'7',r:'2'}],['circle',{cx:'9',cy:'17',r:'2'}]],
+  key: [['circle',{cx:'8',cy:'15',r:'4'}],['path',{d:'M11 12l9-9M16 7l3 3M14 9l2 2'}]],
+  upload: [['path',{d:'M12 16V4M7 9l5-5 5 5M5 20h14'}]],
+  grid: [['rect',{x:'4',y:'4',width:'7',height:'7',rx:'2'}],['rect',{x:'13',y:'4',width:'7',height:'7',rx:'2'}],['rect',{x:'4',y:'13',width:'7',height:'7',rx:'2'}],['rect',{x:'13',y:'13',width:'7',height:'7',rx:'2'}]],
+  person: [['circle',{cx:'12',cy:'8',r:'4'}],['path',{d:'M4 20c0-4 3.6-6 8-6s8 2 8 6'}]],
+  close: [['path',{d:'M6 6l12 12M18 6L6 18'}]],
+  overview: [['rect',{x:'4',y:'4',width:'7',height:'7',rx:'2'}],['rect',{x:'13',y:'4',width:'7',height:'7',rx:'2'}],['rect',{x:'4',y:'13',width:'7',height:'7',rx:'2'}],['rect',{x:'13',y:'13',width:'7',height:'7',rx:'2'}]],
+  chat: [['path',{d:'M4 5h16v11H9l-5 4z'}]],
 };
 
 // Icons are drawn from path data, so no markup strings are parsed.
@@ -32,11 +69,11 @@ export function icon(name, size = 24) {
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
   for (const [key, value] of Object.entries({ viewBox: '0 0 24 24', width: size, height: size, fill: 'none', stroke: 'currentColor',
-    'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', class: `ic ic-${name}` })) svg.setAttribute(key, value);
-  for (const d of ICONS[name]) {
-    const path = document.createElementNS(ns, 'path');
-    path.setAttribute('d', d);
-    svg.append(path);
+    'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', class: `ic ic-${name}` })) svg.setAttribute(key, value);
+  for (const [tag, attrs] of ICONS[name] ?? []) {
+    const node = document.createElementNS(ns, tag);
+    for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+    svg.append(node);
   }
   return svg;
 }
