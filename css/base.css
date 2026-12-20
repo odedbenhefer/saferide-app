@@ -372,3 +372,17 @@ h1.t2.ridi-title { display: flex; align-items: center; justify-content: space-be
 .time-shown { margin: 0; text-align: center; font: 800 32px/40px var(--sans); direction: ltr; }
 .time-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
 .choice.sm { min-height: 44px; padding: 4px; font-size: 16px; border-radius: 14px; }
+
+/* the header collapses while the page scrolls (js/collapse.js sets --p: 0 at the top, 1 when collapsed) */
+.hd.hd-live { position: fixed; top: 0; z-index: 15; --pb: 52px; padding-bottom: calc(var(--pb) - (var(--pb) - 34px) * var(--p, 0)); }
+.hd.hd-live.has-ridi { --pb: 106px; }
+.hd.hd-live .who { height: calc(var(--who-h, 60px) * (1 - var(--p, 0))); overflow: hidden; opacity: calc(1 - var(--p, 0) * 1.6); }
+.hd.hd-live .kids { margin-top: calc(var(--space-3) - 4px * var(--p, 0)); }
+/* the white sheet keeps its round top corners right under the header */
+.hd.hd-live::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 32px; background: var(--sheet); border-radius: var(--r-sheet) var(--r-sheet) 0 0; z-index: 1; pointer-events: none; }
+.hd.hd-live .ridi-row { z-index: 2; }
+.hd.hd-live .ridi-row .ridi { width: 100%; height: 100%; border-width: calc(4px - 1px * var(--p, 0)); }
+.hd.hd-live .ridi-row .ridi svg { width: 65%; height: auto; }
+.hd.hd-live .ridi-row .ridi::after { inset: -6px; }
+.hd-spacer { flex: none; }
+.tabs { top: var(--hcol, 0px); }

@@ -2,6 +2,7 @@
 import { el, icon, ridi } from './dom.js';
 import { signOut } from './auth.js';
 import { mountNav } from './nav.js';
+import { collapseHeader } from './collapse.js';
 import { distinctChildren, selectedChild, setSelectedChild } from './children.js';
 
 // me: the parent row, for the bottom bar and the child filter. nav: which bar item is active.
@@ -45,7 +46,10 @@ export function renderShell({ name, role, tone, title, kick, heading, subtitle, 
         content,
         signOutButton ? el('p', { style: 'margin-top:24px' },
           el('button', { type: 'button', class: 'btn secondary block', onclick: signOut }, 'יציאה')) : null)));
-  if (nav && me) mountNav(nav, me);
+  if (nav && me) {
+    mountNav(nav, me);
+    collapseHeader(document.querySelector('header.hd'));
+  }
   return content;
 }
 
