@@ -104,7 +104,8 @@ a.back .ic { transform: scaleX(-1); }
 .menu-item:hover { background: var(--ground); }
 .menu-item.off { color: var(--none-fg); }
 .menu-ic { width: 40px; height: 40px; border-radius: var(--r-full); background: var(--tint-sky); display: inline-flex; align-items: center; justify-content: center; }
-.tabs { display: flex; border-bottom: 2px solid var(--line); margin-bottom: var(--space-4); }
+/* the tab bar stays at the top while the page scrolls, over the page title */
+.tabs { display: flex; border-bottom: 2px solid var(--line); margin: 0 calc(-1 * var(--space-4)) var(--space-4); padding: 0 var(--space-4); position: sticky; top: 0; z-index: 10; background: var(--sheet); }
 .tab { flex: 1; height: 48px; background: none; border: 0; border-bottom: 3px solid transparent; margin-bottom: -2px; border-radius: 0; font: 700 15px/20px var(--display); color: var(--ink-muted); padding: 0 2px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap; }
 .tab[aria-selected="true"] { color: var(--accent-text); border-bottom-color: var(--tab-line); }
 .tab .badge { background: var(--tab-line); }
