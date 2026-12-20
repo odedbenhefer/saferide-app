@@ -54,7 +54,7 @@ try {
       const message = el('p', { role: 'status' });
       const done = el('section', { class: 'card', hidden: true },
         el('p', { class: 'notice ok' }, 'הנסיעה הסתיימה. הילדים וההורים שלהם רואים שהגענו בבטחה.'),
-        el('a', { class: 'btn primary block', href: 'my-ride.html' }, 'חזרה להסעות'));
+        el('a', { class: 'btn primary block', href: 'my-ride.html' }, icon('goback', 18), 'חזרה להסעות'));
       const finish = el('button', { type: 'button', class: 'btn success block', onclick: () => dialog.showModal() }, icon('shield'), 'הנסיעה הסתיימה');
       const dialog = el('dialog', { class: 'confirm', 'aria-labelledby': 'trip-end-t' },
         el('h3', { class: 't3', id: 'trip-end-t' }, 'לסיים את הנסיעה?'),

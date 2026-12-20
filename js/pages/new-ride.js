@@ -319,7 +319,7 @@ function start(me, content, lists) {
       child && line('מקום תפוס', child.name),
       line('מקומות פנויים', String(ride.seats_free)),
       el('a', { class: 'btn secondary block', href: MANUAL ? 'open-ride.html' : 'new-ride.html' }, 'פתיחת הסעה נוספת'));
-    content.replaceChildren(card, el('a', { class: 'btn secondary block', href: 'home.html' }, 'חזרה לבית'));
+    content.replaceChildren(card, el('a', { class: 'btn secondary block', href: 'home.html' }, icon('goback', 18), 'חזרה לבית'));
     card.focus();
   }
 

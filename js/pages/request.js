@@ -57,7 +57,7 @@ try {
   const date = params.get('date') ?? '';
   const content = renderShell({ name: me.full_name, role: me.can_drive ? 'הורה מסיע' : 'הורה', tone: me.can_drive ? 'sky' : 'aqua',
     title: 'בקשת הצטרפות', me, nav: 'home', back: { href: 'home.html', label: 'חזרה לבית' } });
-  const home = el('a', { class: 'btn secondary block', href: 'home.html' }, 'חזרה לבית');
+  const home = el('a', { class: 'btn secondary block', href: 'home.html' }, icon('goback', 18), 'חזרה לבית');
 
   const [rides, requests, own] = child ? await Promise.all([
     fetchOpenRides(client, me, [child]), fetchRequests(client, [child]), fetchOwnChildRides(client, me, [child])]) : [[], [], []];

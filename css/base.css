@@ -84,7 +84,7 @@ h2.done { font: 800 19px/24px var(--display); }
 .kids { display: flex; gap: var(--space-2); flex-wrap: wrap; margin-top: var(--space-3); }
 .kid { min-height: 36px; padding: 0 14px; border-radius: var(--r-full); border: 1.5px solid rgba(255,255,255,.35); background: transparent; color: var(--on-header); font: 500 14px/20px var(--sans); cursor: pointer; }
 .kid[aria-pressed="true"] { background: var(--on-header); color: var(--brand-header); border-color: var(--on-header); font-weight: 700; }
-a.back { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; color: var(--action-text); font: 700 15px/20px var(--display); text-decoration: none; margin-bottom: var(--space-2); }
+a.back { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; color: var(--action-text); font: 700 15px/20px var(--display); text-decoration: none; margin-bottom: var(--space-2); padding-inline: 12px 28px; margin-inline-start: -12px; }
 a.back .ic { transform: none; } /* the back arrow always points right (the way back in a right-to-left screen) */
 .app.has-nav .sheet { padding-bottom: 128px; }
 .bnav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: min(100%, 430px); background: var(--card); border-radius: var(--r-sheet) var(--r-sheet) 0 0; box-shadow: var(--shadow-nav); padding: var(--space-2) var(--space-3) calc(var(--space-2) + env(safe-area-inset-bottom, 0px)); z-index: 10; }
