@@ -3,7 +3,7 @@ import { client } from '../supabase.js';
 import { callApi } from '../api.js';
 import { requireSession } from '../auth.js';
 import { renderShell, showLoadError } from '../shell.js';
-import { el, icon } from '../dom.js';
+import { el, icon, ridi } from '../dom.js';
 import { isPast, todayInJerusalem, weekdayOf } from '../../shared/dates.js';
 
 const MAX_TEXT = 300;
@@ -29,6 +29,9 @@ function start(me, content, activities, areas) {
   // a small round button floats at the corner of the text field and starts the AI, like the send button of a chat
   const askButton = el('button', { type: 'submit', class: 'send-fab', 'aria-label': 'מלאו לי את הפרטים' }, icon('arrowup', 24));
   const askNote = el('p', { class: 'err', role: 'alert' });
+  // the arrow looks ready (full colour) only once there is something to send
+  askButton.classList.add('idle');
+  text.addEventListener('input', () => askButton.classList.toggle('idle', !text.value.trim()));
   // the X closes the screen and returns to the screen the user came from
   const leave = () => { if (history.length > 1 && document.referrer.startsWith(location.origin)) history.back(); else location.href = 'home.html'; };
   const askForm = el('form', { class: 'card' },
@@ -186,7 +189,9 @@ try {
   else {
     const [activities, areas] = await Promise.all([load('data/activities.json'), load('data/areas.json')]);
     const content = renderShell({ name: me.full_name, role: 'הורה מסיע', tone: 'sky', title: 'אני רידי, סוכן ה-AI החכם שלך', me, nav: 'rides', noRidi: true });
-    document.querySelector('.pgttl h1')?.classList.add('ridi-title');
+    const title = document.querySelector('.pgttl h1');
+    title?.classList.add('ridi-title');
+    title?.append(el('span', { class: 'ridi ridi-mini' }, ridi(30)));
     start(me, content, activities, areas);
   }
 } catch {

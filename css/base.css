@@ -294,8 +294,12 @@ button.opt { font: inherit; }
 .ask-hd label .ic { color: var(--ink-muted); width: 18px; height: 18px; }
 .ask-box { position: relative; }
 .ask-box textarea.in { padding-bottom: 64px; min-height: 140px; }
-.send-fab { position: absolute; left: 10px; bottom: 10px; width: 46px; height: 46px; border: 0; border-radius: var(--r-full); background: var(--action); color: var(--on-action); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: var(--shadow-fab); }
-.send-fab:hover { background: var(--action-hover); }
+.send-fab { position: absolute; left: 10px; bottom: 10px; width: 48px; height: 48px; padding: 0; border: 3px solid var(--card); border-radius: var(--r-full); background: linear-gradient(145deg, #5774F0 0%, var(--action) 55%, var(--action-hover) 100%); color: var(--on-action); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 6px 16px rgba(61, 91, 217, .38), 0 1px 3px rgba(30, 35, 64, .18); transition: transform .12s ease, box-shadow .12s ease, filter .15s ease; }
+.send-fab .ic { stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+.send-fab:hover { transform: translateY(-1px); box-shadow: 0 9px 20px rgba(61, 91, 217, .42), 0 1px 3px rgba(30, 35, 64, .18); }
+.send-fab:active { transform: scale(.94); }
+.send-fab:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.send-fab.idle { filter: saturate(.55) brightness(1.12); box-shadow: 0 3px 10px rgba(61, 91, 217, .2); }
 .send-fab:disabled { cursor: default; }
 .send-fab.busy { animation: send-pulse 1s ease-in-out infinite; }
 @keyframes send-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
@@ -303,3 +307,6 @@ button.opt { font: inherit; }
 
 /* the title of the Ridi screen is a little smaller than the other screen titles */
 h1.t2.ridi-title { font-size: 19px; line-height: 26px; }
+h1.t2.ridi-title { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.ridi.ridi-mini { width: 44px; height: 44px; border-width: 3px; box-shadow: var(--shadow-fab); }
+.ask-box textarea.in { resize: none; }
