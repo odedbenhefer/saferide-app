@@ -4,8 +4,9 @@ import { client } from './supabase.js';
 import { el, icon, ridi, hebrewDay, shortDate, dirChip } from './dom.js';
 import { fetchOpenRides, buildCards, activityDates } from './matching.js';
 import { fetchRequests, fetchOwnChildRides, fetchDriverRequests, fetchPeople } from './requests.js';
-import { renderCard, ACTIVITY_ICON } from './cards.js';
-import { waitingFor, approvedIn, seatsLine, dirOf } from './driver.js';
+import { renderCard, requestRow, ACTIVITY_ICON } from './cards.js';
+import { waitingFor, approvedIn, seatsLine, dirOf, pendingBlock, rideActions } from './driver.js';
+import { callApi } from './api.js';
 import { distinctChildren } from './children.js';
 import { weekdayOf, todayInJerusalem, weekIndex, daysBetween, isPast } from '../shared/dates.js';
 
@@ -169,28 +170,171 @@ function nextActivity(a, { me, lists, now }) {
   return rows.length ? reply('אלה החוגים הקרובים:', ...rows) : reply('אין חוגים קרובים.');
 }
 
+// ---------- things Ridi can do, always with a button the parent presses ----------
+const cleanName = (name) => String(name ?? '').replace(/\(.*?\)/g, '').trim().toLowerCase();
+// after a decision or a cancel: the same answer again, with the result on top
+const after = (a, rerun) => ({ ok, message }) => rerun({ ...a, notice: { ok, message } });
+
+// The requests that wait for the driver, as cards with the approve and reject buttons. Ridi only finds them: nothing happens until a button is pressed.
+async function manageRequest(a, { me, lists, now }, rerun) {
+  if (!me.can_drive) return reply('אין לכם הסעות, ולכן אין בקשות לאישור.');
+  const data = await driverData(me, now);
+  let waiting = data.rides.filter((ride) => rideMatches(ride, a, now))
+    .flatMap((ride) => waitingFor(data.requests, ride).map((q) => ({ q, ride })));
+  if (a.person_name) {
+    const wanted = cleanName(a.person_name);
+    waiting = waiting.filter(({ q }) => cleanName(data.people.child[q.child_id]).includes(wanted));
+  }
+  if (!waiting.length) {
+    return reply(a.person_name ? withWhen(`לא מצאתי בקשה שממתינה של ${a.person_name}`, a) + '.' : withWhen('אין בקשות שממתינות לאישור שלכם', a) + '.');
+  }
+  const shown = waiting.slice(0, 4);
+  const verb = a.decision === 'approve' ? 'לאשר' : a.decision === 'reject' ? 'לדחות' : 'לאשר או לדחות';
+  return reply(`${verb} ${shown.length === 1 ? 'את הבקשה הזאת' : 'את אחת הבקשות האלה'}? שום דבר לא יקרה עד שתלחצו על כפתור.`,
+    ...shown.map(({ q, ride }) => pendingBlock(q, ride, { lists, people: data.people, onResult: after(a, rerun) })),
+    waiting.length > shown.length ? el('p', { class: 'bsm mut' }, `יש עוד ${waiting.length - shown.length} בקשות במסך ניהול הסעות.`) : null);
+}
+
+// The rides the driver may cancel, each with the cancel button of the ride screen (it asks again before it cancels).
+async function cancelRide(a, { me, lists, now }, rerun) {
+  if (!me.can_drive) return reply('אין לכם הסעות לבטל.');
+  const data = await driverData(me, now);
+  const rides = data.rides.filter((ride) => rideMatches(ride, a, now));
+  if (!rides.length) return reply(withWhen('לא מצאתי הסעה שלכם לבטל', a) + '.');
+  const shown = rides.slice(0, 4);
+  return reply(rides.length === 1 ? 'זו ההסעה שמצאתי. הכפתור מבקש אישור נוסף לפני הביטול:' : 'באיזו הסעה מדובר? הכפתור מבקש אישור נוסף לפני הביטול:',
+    ...shown.map((ride) => el('div', { class: 'stack' },
+      line(ride, lists, el('span', { class: 'cap' }, `${seatsLine(ride)}${riders(ride, me, data).length ? ` · נוסעים: ${riders(ride, me, data).join(', ')}` : ''}`)),
+      rideActions(ride, { onResult: after(a, rerun), only: 'cancel' }))),
+    rides.length > shown.length ? el('p', { class: 'bsm mut' }, `יש עוד ${rides.length - shown.length} הסעות במסך ניהול הסעות.`) : null);
+}
+
+// A draft of a message for the board. The parent reads it, may edit it, and presses to publish.
+function messageDraft(a, { me, lists }) {
+  const activityIds = me.children.length ? [...new Set(me.children.map((c) => c.activity_id))] : lists.activities.map((x) => x.id);
+  const text = el('textarea', { class: 'in', rows: 3, maxlength: 500, 'aria-label': 'נוסח ההודעה', placeholder: 'כתבו את ההודעה' });
+  text.value = a.message_text ?? '';
+  const select = el('select', { class: 'in', 'aria-label': 'חוג' }, activityIds.map((id) => el('option', { value: id }, lists.activityName[id] ?? id)));
+  select.value = activityIds.includes(a.activity_id) ? a.activity_id : activityIds[0];
+  const childFor = () => me.children.find((c) => c.activity_id === select.value && (!a.child_name || c.name === a.child_name))
+    ?? me.children.find((c) => c.activity_id === select.value) ?? null;
+  const childLine = el('p', { class: 'cap mut' });
+  const note = el('p', { class: 'err', role: 'alert' });
+  const refresh = () => { childLine.textContent = childFor() ? `הילד שיופיע בהודעה: ${childFor().name}` : ''; };
+  select.addEventListener('change', refresh);
+  refresh();
+  const publish = el('button', { type: 'button', class: 'btn primary' }, icon('send', 20), 'פרסום בלוח');
+  const card = reply('זו ההודעה שהכנתי. היא תתפרסם בלוח רק אחרי שתלחצו על "פרסום":',
+    activityIds.length > 1 ? select : null, text, childLine, note,
+    el('div', { class: 'row' }, publish, el('button', { type: 'button', class: 'btn secondary', onclick: () => card.remove() }, 'ביטול')));
+  publish.addEventListener('click', async () => {
+    const body = text.value.replace(/\r\n?/g, '\n').replace(/\n{3,}/g, '\n\n').trim().slice(0, 500);
+    if (!body) { note.textContent = 'כתבו הודעה לפני הפרסום.'; return; }
+    note.textContent = '';
+    publish.disabled = true;
+    let saved = false;
+    try {
+      const { error } = await client.from('talk_messages').insert({ author_id: me.id, activity_id: select.value, child_id: childFor()?.id ?? null, body });
+      saved = !error;
+    } catch { /* reported below */ }
+    publish.disabled = false;
+    if (!saved) { note.textContent = 'הפרסום לא הצליח. נסו שוב.'; return; }
+    card.querySelector('.reply-body').replaceChildren(el('p', { class: 'bs' }, '✓ ההודעה פורסמה בלוח.'), link('notifs.html?tab=talk', 'לצפייה בלוח'));
+  });
+  return card;
+}
+
+// Whether a child arrived safely, from the reports of today and yesterday (the same source as the card on the home screen).
+async function childArrived(a, { me, lists }) {
+  const entries = a.child_name ? me.children.filter((c) => c.name === a.child_name) : me.children;
+  if (!entries.length) return reply('לא מצאתי ילד כזה בחשבון שלכם.');
+  const { data } = await client.auth.getSession();
+  const answer = await callApi('/api/decide', { action: 'my_arrivals' }, data.session?.access_token);
+  if (!answer?.ok) throw new Error('arrivals');
+  const BY = { child: 'הילד דיווח', driver: 'המסיע דיווח' };
+  const found = answer.arrivals.filter((x) => entries.some((c) => c.id === x.child_id));
+  const who = namesOf(entries);
+  if (!found.length) return reply(`עוד לא דווח על הגעה של ${who} היום או אתמול.`);
+  return reply(`${who} הגיע בבטחה:`, ...found.map((x) => el('div', { class: 'rrow' },
+    el('span', { class: 'av empty ok', 'aria-hidden': 'true' }, icon('check', 18)),
+    el('div', { class: 'meta' }, el('span', { class: 'bs' }, `${firstName(x.child_name)} הגיע בבטחה`),
+      el('span', { class: 'cap mut' }, `${lists.activityName[x.activity_id] ?? x.activity_id} · ${DIRECTION[x.direction]} · ${dayText(x.ride_date)} · ${x.ride_time}`),
+      el('span', { class: 'cap' }, x.by.map((w) => BY[w]).join(' · '))))));
+}
+
+// Who drives a child: the driver of each direction and the state of the request, or the parent's own ride.
+async function childDriver(a, ctx) {
+  const { me, lists, now } = ctx;
+  const entries = (a.child_name ? me.children.filter((c) => c.name === a.child_name) : me.children).filter((c) => !a.activity_id || c.activity_id === a.activity_id);
+  if (!entries.length) return reply('לא מצאתי ילד כזה בחשבון שלכם.');
+  let cards = await cardsFor(entries, a, ctx);
+  if (!a.date && !a.scope) {
+    const seen = new Set();
+    cards = cards.filter((card) => { if (seen.has(card.child.id)) return false; seen.add(card.child.id); return true; });
+  }
+  if (!cards.length) return reply(withWhen(`אין מועד חוג של ${namesOf(entries)}`, a) + '.');
+  const mine = (label, ride) => el('div', { class: `rrow ${label === 'הלוך' ? 'out' : 'back'}` },
+    el('span', { class: 'av empty ok', 'aria-hidden': 'true' }, icon('check', 18)),
+    el('div', { class: 'meta' }, el('span', { class: 'bs' }, 'אתם המסיעים'),
+      el('span', { class: 'cap mut' }, `${ride.ride_time.slice(0, 5)} · ${lists.areaName[ride.area_id] ?? ride.area_id}`)), dirChip(label));
+  return reply(withWhen(`אלה המסיעים של ${namesOf(entries)}`, a) + ':', ...cards.map((card) => {
+    const rows = card.request
+      ? [requestRow('הלוך', card.request.out, card.request.status_out, card.request.parent_id, lists.areaName),
+        requestRow('חזור', card.request.back, card.request.status_back, card.request.parent_id, lists.areaName)]
+      : [card.mine.to ? mine('הלוך', card.mine.to) : null, card.mine.from ? mine('חזור', card.mine.from) : null].filter(Boolean);
+    return el('div', { class: 'stack' }, el('p', { class: 'bs' }, `${firstName(card.child.name)} · חוג ${card.activity.name} · ${dayText(card.date)}`),
+      ...(rows.length ? rows : [el('p', { class: 'bsm mut' }, 'עוד לא נבחרה הסעה. אפשר לבקש ממני למצוא הסעה.')]));
+  }));
+}
+
+// A short summary of the board: written by the model from the messages the parent can read.
+async function boardSummary() {
+  const { data } = await client.auth.getSession();
+  const answer = await callApi('/api/agent', { action: 'summarize_board' }, data.session?.access_token);
+  if (!answer?.ok) return reply(answer?.message ?? 'לא הצלחתי לסכם את הלוח. נסו שוב.');
+  if (!answer.summary) return reply('עוד אין הודעות בלוח.', link('notifs.html?tab=talk', 'לכתיבת הודעה'));
+  return reply(answer.summary, el('p', { class: 'cap mut' }, `סיכום של ${answer.count} הודעות מהשבועיים האחרונים. הסיכום נכתב על ידי AI.`), link('notifs.html?tab=talk', 'לכל ההודעות'));
+}
+
 // What Ridi says when it does not know the request.
 export function helpReply(me) {
   return reply('אני רידי. אפשר לבקש ממני:', el('ul', { class: 'help-list' },
     me.can_drive ? el('li', {}, 'לפתוח הסעה: "נוסע ביום שני ב-16:30 מרמת אביב, 3 מקומות"') : null,
     el('li', {}, 'למצוא הסעה לילד: "צריך הסעה לרון ביום שני"'),
-    el('li', {}, 'לשאול על הילדים וההסעות שלכם: "מה המצב של רון?", "מי נוסע איתי ביום שני?"')),
-  el('p', { class: 'bsm mut' }, 'עוד אי אפשר לבטל או לאשר דרכי. את זה עושים במסך ניהול הסעות.'));
+    el('li', {}, 'לדעת מי המסיע ואם הילד הגיע: "מי המסיע של רון?", "רון הגיע?"'),
+    el('li', {}, 'לשאול על ההסעות והילדים: "מה המצב של רון?", "מי נוסע איתי ביום שני?"'),
+    el('li', {}, 'לסכם את לוח ההודעות: "מה חדש בלוח?"'),
+    el('li', {}, 'לפרסם הודעה בלוח: "תודיע שאני מאחר 10 דקות"'),
+    me.can_drive ? el('li', {}, 'לאשר או לדחות בקשה, ולבטל הסעה: "תאשר את גל להלוך", "בטל את ההסעה של יום שני"') : null),
+  el('p', { class: 'bsm mut' }, 'פעולה שמשנה משהו מתבצעת רק אחרי שאתם לוחצים על כפתור.'));
 }
 
 // The answer to one sorted sentence. rerun(answer) shows another answer (for a question to the parent, such as "which child").
-export async function buildReply(a, { me, lists, rerun, now = new Date() }) {
+async function build(a, { me, lists, rerun, now }) {
   const ctx = { me, lists, now };
   if (a.intent === 'create_ride') {
     return reply('פתיחת הסעה זמינה להורים שמנהל החוג אישר להסיע. אפשר לבקש ממני למצוא הסעה לילד.');
   }
   if (a.intent === 'find_ride') return findRide(a, ctx, rerun);
+  if (a.intent === 'manage_request') return manageRequest(a, ctx, rerun);
+  if (a.intent === 'cancel_ride') return cancelRide(a, ctx, rerun);
+  if (a.intent === 'post_message') return messageDraft(a, ctx);
   if (a.intent === 'question') {
     if (a.topic === 'child_status') return childStatus(a, ctx, rerun);
     if (a.topic === 'next_activity') return nextActivity(a, ctx);
+    if (a.topic === 'child_arrived') return childArrived(a, ctx);
+    if (a.topic === 'child_driver') return childDriver(a, ctx);
+    if (a.topic === 'board_summary') return boardSummary();
     return driverTopic(a.topic, a, ctx);
   }
   return helpReply(me);
+}
+
+// The answer to one sorted sentence. rerun(answer) shows another answer (a question to the parent, or the same answer after a decision).
+export async function buildReply(a, { me, lists, rerun, now = new Date() }) {
+  const node = await build(a, { me, lists, rerun, now });
+  if (a.notice) node.querySelector('.reply-body').prepend(el('p', { class: `notice ${a.notice.ok ? 'ok' : 'err'}`, role: 'status' }, a.notice.message));
+  return node;
 }
 
 // Sentences the parent can tap, made from the parent's own children and activities.
@@ -199,8 +343,10 @@ export function suggestions(me, lists) {
   const kids = distinctChildren(me.children);
   const first = me.children[0];
   const activity = first ? lists.activities.find((x) => x.id === first.activity_id) : null;
-  if (me.can_drive && activity) list.push(`אילו הסעות אני מסיע השבוע?`, `מי נוסע איתי ביום ${hebrewDay(activity.weekday)}?`);
-  if (first && activity) list.push(`צריך הסעה ל${firstName(first.name)} ביום ${hebrewDay(activity.weekday)}`);
-  if (kids.length) list.push(`מה המצב של ${kids[0].first}?`);
-  return list.slice(0, 4);
+  if (me.can_drive && activity) list.push('אילו הסעות אני מסיע השבוע?', `מי נוסע איתי ביום ${hebrewDay(activity.weekday)}?`);
+  if (first && activity) list.push(`צריך הסעה ל${firstName(first.name)} ביום ${hebrewDay(activity.weekday)}`, `מי המסיע של ${firstName(first.name)}?`);
+  if (kids.length) list.push(`${kids[0].first} הגיע?`, `מה המצב של ${kids[0].first}?`);
+  list.push('מה חדש בלוח ההודעות?', 'תודיע שאני מאחר 10 דקות');
+  if (me.can_drive) list.push('יש בקשות שממתינות לי?');
+  return list;
 }

@@ -62,13 +62,14 @@ async function endAction(action, ride, buttons, onResult) {
 
 // The buttons that end a ride: "arrived safely" during the ride day, "complete" after the ride time, and "cancel" while it is open or full.
 // Cancelling asks first, in a dialog.
-export function rideActions(ride, { onResult, now = new Date() }) {
+// only: 'cancel' shows the cancel button alone (used by Ridi).
+export function rideActions(ride, { onResult, now = new Date(), only = null }) {
   const live = ride.status === 'open' || ride.status === 'full';
   const buttons = [];
   const all = () => buttons;
-  const arrival = ride.status !== 'cancelled' && reportWindow(ride, now) === 'open'
+  const arrival = only !== 'cancel' && ride.status !== 'cancelled' && reportWindow(ride, now) === 'open'
     ? el('button', { type: 'button', class: 'btn success block', onclick: () => endAction('report_arrival', ride, all(), onResult) }, icon('shield'), 'הגענו בבטחה') : null;
-  const complete = live && isPast(ride.ride_date, ride.ride_time.slice(0, 5), now)
+  const complete = only !== 'cancel' && live && isPast(ride.ride_date, ride.ride_time.slice(0, 5), now)
     ? el('button', { type: 'button', class: 'btn secondary block', onclick: () => endAction('complete', ride, all(), onResult) }, icon('flag'), 'סימון כהושלמה') : null;
   const dialog = live ? el('dialog', { class: 'confirm', 'aria-labelledby': `cancel-t-${ride.id}` },
     el('h3', { class: 't3', id: `cancel-t-${ride.id}` }, 'לבטל את ההסעה?'),
