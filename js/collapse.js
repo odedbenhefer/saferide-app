@@ -1,6 +1,8 @@
 // The header of a signed-in screen shrinks as the page scrolls, and stays at the top (the collapsed header: the logo, the profile button,
 // a small Ridi and the child buttons). The greeting goes away, Ridi's bubble goes away, and the white sheet with its round corners rises.
 // Everything follows the scroll (p = 0 at the top of the page, 1 when collapsed), so scrolling back up opens it again.
+// the old header reached 32px under the white sheet; Ridi still sits on that lower edge
+const LIFT = 32;
 const clamp = (value) => Math.min(1, Math.max(0, value));
 
 export function collapseHeader(header) {
@@ -41,7 +43,7 @@ export function collapseHeader(header) {
     if (!ridiRow) return;
     // Ridi: from the big face on the lower edge of the header to a small one next to the profile button
     const size = 68 - 28 * p;
-    const now = expanded - range * p;
+    const now = expanded - range * p + LIFT;
     ridiRow.style.width = `${size}px`;
     ridiRow.style.height = `${size}px`;
     ridiRow.style.left = `${16 + 56 * p}px`;

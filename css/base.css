@@ -373,13 +373,16 @@ h1.t2.ridi-title { display: flex; align-items: center; justify-content: space-be
 .time-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
 .choice.sm { min-height: 44px; padding: 4px; font-size: 16px; border-radius: 14px; }
 
-/* the header collapses while the page scrolls (js/collapse.js sets --p: 0 at the top, 1 when collapsed) */
-.hd.hd-live { position: fixed; top: 0; z-index: 15; --pb: 52px; padding-bottom: calc(var(--pb) - (var(--pb) - 34px) * var(--p, 0)); }
-.hd.hd-live.has-ridi { --pb: 106px; }
+/* the header collapses while the page scrolls (js/collapse.js sets --p: 0 at the top, 1 when collapsed).
+   The header ends where the white sheet begins; the round top corners of the sheet hang from its lower edge. */
+.hd.hd-live { position: fixed; top: 0; z-index: 15; --pb: 20px; padding-bottom: calc(var(--pb) - (var(--pb) - 16px) * var(--p, 0)); }
+.hd.hd-live.has-ridi { --pb: 74px; }
 .hd.hd-live .who { height: calc(var(--who-h, 60px) * (1 - var(--p, 0))); overflow: hidden; opacity: calc(1 - var(--p, 0) * 1.6); }
 .hd.hd-live .kids { margin-top: calc(var(--space-3) - 4px * var(--p, 0)); }
-/* the white sheet keeps its round top corners right under the header */
-.hd.hd-live::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 32px; background: var(--sheet); border-radius: var(--r-sheet) var(--r-sheet) 0 0; z-index: 1; pointer-events: none; }
+.hd.hd-live::before, .hd.hd-live::after { content: ""; position: absolute; top: 100%; width: var(--r-sheet); height: var(--r-sheet); pointer-events: none; }
+.hd.hd-live::before { left: 0; background: radial-gradient(circle var(--r-sheet) at 100% 100%, transparent 98%, var(--brand-header) 100%); }
+.hd.hd-live::after { right: 0; background: radial-gradient(circle var(--r-sheet) at 0 100%, transparent 98%, var(--brand-header) 100%); }
+.hd-live ~ .sheet { margin-top: 0; border-radius: 0; }
 .hd.hd-live .ridi-row { z-index: 2; }
 .hd.hd-live .ridi-row .ridi { width: 100%; height: 100%; border-width: calc(4px - 1px * var(--p, 0)); }
 .hd.hd-live .ridi-row .ridi svg { width: 65%; height: auto; }
