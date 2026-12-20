@@ -108,6 +108,10 @@ function start(me, content, lists) {
     rideForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
+  // the last request of this conversation, so that "ומה ביום רביעי?" can continue it
+  let previous = null;
+  const CONTINUES = ['question', 'find_ride', 'manage_request', 'cancel_ride', 'ride_action'];
+
   // one sorted sentence: a ride to open fills the form, anything else is answered under the text field
   const show = async (found) => {
     askNote.textContent = '';
@@ -121,6 +125,10 @@ function start(me, content, lists) {
       reply = await buildReply(found, { me, lists, rerun: show });
     } catch { /* reported below */ }
     if (!reply) { askNote.textContent = NOT_LOADED; return; }
+    if (CONTINUES.includes(found.intent)) {
+      const { intent, topic, child_name, activity_id, direction, faq_key, date } = found;
+      previous = { intent, topic, child_name, activity_id, direction, faq_key, date };
+    }
     rideForm.hidden = true;
     answers.replaceChildren(reply);
     reply.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -136,7 +144,7 @@ function start(me, content, lists) {
     let answer = null;
     try {
       const { data } = await client.auth.getSession();
-      answer = await callApi('/api/agent', { text: text.value }, data.session?.access_token);
+      answer = await callApi('/api/agent', { text: text.value, previous }, data.session?.access_token);
     } catch { /* reported below */ }
     askButton.disabled = false;
     askButton.classList.remove('busy');

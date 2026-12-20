@@ -1,14 +1,14 @@
 // Ridi's answers. The model only said what the parent asked for (api/agent). Every answer here is built from the parent's own data,
 // read under the database's row rules, so Ridi can only say what the parent could look up on the other screens.
 import { client } from './supabase.js';
-import { el, icon, ridi, hebrewDay, shortDate, dirChip } from './dom.js';
-import { fetchOpenRides, buildCards, activityDates } from './matching.js';
+import { el, icon, ridi, hebrewDay, shortDate, dirChip, chip } from './dom.js';
+import { fetchOpenRides, buildCards, activityDates, summary } from './matching.js';
 import { fetchRequests, fetchOwnChildRides, fetchDriverRequests, fetchPeople } from './requests.js';
 import { renderCard, requestRow, ACTIVITY_ICON } from './cards.js';
 import { waitingFor, approvedIn, seatsLine, dirOf, pendingBlock, rideActions } from './driver.js';
 import { callApi } from './api.js';
 import { distinctChildren } from './children.js';
-import { weekdayOf, todayInJerusalem, weekIndex, daysBetween, isPast } from '../shared/dates.js';
+import { weekdayOf, todayInJerusalem, weekIndex, daysBetween, isPast, addDays, reportWindow } from '../shared/dates.js';
 
 const MY_COLUMNS = 'id,direction,activity_id,ride_date,ride_time,area_id,driver_id,driver_child_id,seats_total,seats_free,status';
 const dayText = (date) => `ביום ${hebrewDay(weekdayOf(date))} (${shortDate(date)})`;
@@ -296,17 +296,101 @@ async function boardSummary() {
   return reply(answer.summary, el('p', { class: 'cap mut' }, `סיכום של ${answer.count} הודעות מהשבועיים האחרונים. הסיכום נכתב על ידי AI.`), link('notifs.html?tab=talk', 'לכל ההודעות'));
 }
 
+// ---------- a day, the driver's approval, how the app works, reporting a ride ----------
+const FAQ = {
+  how_to_join: ['איך מבקשים הצטרפות להסעה?', 'נכנסים למסך הבית או ללשונית "להצטרף להסעה", פותחים את כרטיס החוג של הילד ולוחצים "בקשת הצטרפות". בוחרים הסעת הלוך והסעת חזור ושולחים. כל מסיע מאשר או דוחה את הכיוון שלו.', 'home.html', 'למסך הבית'],
+  two_directions: ['למה צריך שני כיוונים?', 'בקשה נשלחת תמיד לשני הכיוונים יחד, הלוך וחזור. הילד מסודר רק כששני המסיעים אישרו. אם אחד מהם דחה, גם הכיוון השני מתבטל.'],
+  ride_cancelled: ['מה קורה כשהסעה מתבטלת?', 'כשמסיע מבטל הסעה, כל הבקשות להסעה הזאת מתבטלות, גם הכיוון השני שלהן, והמקומות בכיוון השני משתחררים. ההורים צריכים למצוא הסעה אחרת, ואפשר לבקש ממני: "צריך הסעה לרון".'],
+  verification_meaning: ['מה זה מסיע מאומת?', 'מסיע מאומת הוא מסיע שמנהל החוג אישר את הרישיון, הביטוח ובדיקת הרקע שלו. רק הורה שמנהל החוג אישר להסיע יכול לפתוח הסעה. מסיע מאומת מסומן בכרטיס ההסעה.', 'profile.html', 'הפרופיל שלי'],
+  arrival_report: ['איך מדווחים שהגענו בבטחה?', 'ביום ההסעה, אחרי שעת ההסעה, מופיע כפתור "הגענו בבטחה". הילד או המסיע יכולים ללחוץ עליו, וההורים רואים בבית כרטיס "הגיע בבטחה".'],
+  how_to_open_ride: ['איך פותחים הסעה?', 'הורה שמנהל החוג אישר להסיע כותב לרידי משפט, למשל "נוסע ביום שני ב-16:30 מרמת אביב, 3 מקומות", בודק את הטופס שמתמלא ולוחץ "אישור ושמירה". הורה שעוד לא אושר יכול לבקש הצטרפות להסעות של אחרים.'],
+  seats: ['איך נספרים המקומות ברכב?', 'כשהילד של המסיע נוסע בהסעה שלו, הוא תופס מקום ברכב. לכן צריך לפחות 2 מקומות, ומספר המקומות הפנויים קטן באחד.'],
+};
+
+function faq(key) {
+  const [title, text, href, label] = FAQ[key];
+  return reply(title, el('p', {}, text), href ? link(href, label) : null);
+}
+
+const dateLabel = (a, now) => {
+  const today = todayInJerusalem(now);
+  if (a.date === today) return 'היום';
+  if (a.date === addDays(today, 1)) return 'מחר';
+  return when(a) || 'היום';
+};
+
+// Everything the parent has on a day or in a week: the rides they drive, and the activities of the children with their state.
+async function agenda(a, ctx) {
+  const { me, lists, now } = ctx;
+  const frame = a.date || a.scope ? a : { ...a, date: todayInJerusalem(now) };
+  const items = [];
+  if (me.can_drive) {
+    const data = await driverData(me, now);
+    for (const ride of data.rides.filter((r) => inFrame(r.ride_date, frame, now))) {
+      const names = riders(ride, me, data);
+      items.push({ date: ride.ride_date, time: ride.ride_time.slice(0, 5), node: line(ride, lists,
+        el('span', { class: 'cap' }, `אתם מסיעים · ${seatsLine(ride)}${names.length ? ` · נוסעים: ${names.join(', ')}` : ''}`)) });
+    }
+  }
+  if (me.children.length) {
+    for (const card of await cardsFor(me.children, frame, ctx)) {
+      items.push({ date: card.date, time: card.activity.start_time, node: el('div', { class: 'rrow' },
+        el('span', { class: 'actic', 'aria-hidden': 'true' }, icon(ACTIVITY_ICON[card.activity.id] ?? 'ball', 24)),
+        el('div', { class: 'meta' }, el('span', { class: 'bs' }, `${firstName(card.child.name)} · חוג ${card.activity.name} · ${card.activity.start_time}–${card.activity.end_time}`),
+          el('span', { class: 'cap mut' }, summary(card)))) });
+    }
+  }
+  const label = dateLabel(frame, now);
+  if (!items.length) return reply(`אין לכם הסעות או חוגים ${label}.`);
+  items.sort((x, y) => x.date.localeCompare(y.date) || x.time.localeCompare(y.time));
+  const dates = [...new Set(items.map((item) => item.date))];
+  const rows = dates.flatMap((date) => [dates.length > 1 ? el('p', { class: 'bs' }, `יום ${hebrewDay(weekdayOf(date))} (${shortDate(date)})`) : null,
+    ...items.filter((item) => item.date === date).map((item) => item.node)]);
+  return reply(`זה מה שיש לכם ${label}:`, ...rows.slice(0, 20), link('home.html', 'למסך הבית'));
+}
+
+const FIELDS = [['license_status', 'רישיון נהיגה'], ['insurance_status', 'ביטוח'], ['background_status', 'בדיקת רקע']];
+const fullDate = (iso) => iso.split('-').reverse().join('.');
+
+// Whether the parent may drive, and which of the three checks is missing. Read from the parent's own row.
+function verification({ me }) {
+  const missing = FIELDS.filter(([key]) => me[key] !== 'verified').map(([, label]) => label);
+  const head = me.can_drive ? 'כן, אתם מאושרים להסיע.' : 'עוד לא. מנהל החוג עדיין לא אישר אתכם להסיע.';
+  const tail = missing.length ? `חסר אימות: ${missing.join(', ')}. מנהל החוג מאמת את המסמכים.`
+    : `כל הבדיקות מאומתות${me.verified_at ? ` (אימות אחרון: ${fullDate(me.verified_at)})` : ''}.`;
+  return reply(head, ...FIELDS.map(([key, label]) => el('div', { class: 'kv' }, el('span', { class: 'mut' }, label),
+    chip(me[key] === 'verified', 'מאומת', 'לא מאומת'))), el('p', { class: 'bsm' }, tail));
+}
+
+// "We arrived safely" and "completed": the rides the button of the ride screen fits, each with its button (the parent presses it).
+async function rideAction(a, { me, lists, now }, rerun) {
+  if (!me.can_drive) return reply('אין לכם הסעות, ולכן אין מה לדווח.');
+  const { data, error } = await client.from('rides').select(MY_COLUMNS).eq('driver_id', me.id).in('status', ['open', 'full'])
+    .gte('ride_date', addDays(todayInJerusalem(now), -7)).order('ride_date').order('ride_time');
+  if (error) throw error;
+  const arrived = a.ride_action !== 'complete';
+  const fits = data.filter((ride) => rideMatches(ride, a, now) && (arrived ? reportWindow(ride, now) === 'open' : isPast(ride.ride_date, ride.ride_time.slice(0, 5), now)));
+  if (!fits.length) {
+    return reply(arrived ? 'אפשר לדווח "הגענו בבטחה" רק ביום ההסעה, אחרי שעת ההסעה. עוד אין הסעה כזאת.'
+      : 'אפשר לסמן הסעה כהושלמה רק אחרי שעת ההסעה. אין עכשיו הסעה כזאת.');
+  }
+  return reply(arrived ? 'באיזו הסעה הגעתם בבטחה? ההורים יראו את הדיווח רק אחרי שתלחצו:' : 'איזו הסעה להשלים? הסימון יתבצע רק אחרי שתלחצו:',
+    ...fits.slice(0, 4).map((ride) => el('div', { class: 'stack' }, line(ride, lists),
+      rideActions(ride, { onResult: after(a, rerun), only: arrived ? 'arrival' : 'complete' }))));
+}
+
 // What Ridi says when it does not know the request.
 export function helpReply(me) {
   return reply('אני רידי. אפשר לבקש ממני:', el('ul', { class: 'help-list' },
     me.can_drive ? el('li', {}, 'לפתוח הסעה: "נוסע ביום שני ב-16:30 מרמת אביב, 3 מקומות"') : null,
     el('li', {}, 'למצוא הסעה לילד: "צריך הסעה לרון ביום שני"'),
+    el('li', {}, 'לראות מה יש לכם ביום: "מה יש לי מחר?"'),
     el('li', {}, 'לדעת מי המסיע ואם הילד הגיע: "מי המסיע של רון?", "רון הגיע?"'),
     el('li', {}, 'לשאול על ההסעות והילדים: "מה המצב של רון?", "מי נוסע איתי ביום שני?"'),
-    el('li', {}, 'לסכם את לוח ההודעות: "מה חדש בלוח?"'),
-    el('li', {}, 'לפרסם הודעה בלוח: "תודיע שאני מאחר 10 דקות"'),
-    me.can_drive ? el('li', {}, 'לאשר או לדחות בקשה, ולבטל הסעה: "תאשר את גל להלוך", "בטל את ההסעה של יום שני"') : null),
-  el('p', { class: 'bsm mut' }, 'פעולה שמשנה משהו מתבצעת רק אחרי שאתם לוחצים על כפתור.'));
+    el('li', {}, 'לסכם את לוח ההודעות או לפרסם בו: "מה חדש בלוח?", "תודיע שאני מאחר 10 דקות"'),
+    me.can_drive ? el('li', {}, 'לאשר או לדחות בקשה, לבטל הסעה ולדווח הגענו: "תאשר את גל", "בטל את ההסעה של יום שני", "דווח שהגענו בבטחה"') : null,
+    el('li', {}, 'לשאול איך האפליקציה עובדת: "איך מבקשים הצטרפות?", "האם אני מאושר להסיע?"')),
+  el('p', { class: 'bsm mut' }, 'פעולה שמשנה משהו מתבצעת רק אחרי שאתם לוחצים על כפתור. אפשר גם להמשיך שאלה: "ומה ביום רביעי?"'));
 }
 
 // The answer to one sorted sentence. rerun(answer) shows another answer (for a question to the parent, such as "which child").
@@ -319,12 +403,16 @@ async function build(a, { me, lists, rerun, now }) {
   if (a.intent === 'manage_request') return manageRequest(a, ctx, rerun);
   if (a.intent === 'cancel_ride') return cancelRide(a, ctx, rerun);
   if (a.intent === 'post_message') return messageDraft(a, ctx);
+  if (a.intent === 'ride_action') return rideAction(a, ctx, rerun);
   if (a.intent === 'question') {
     if (a.topic === 'child_status') return childStatus(a, ctx, rerun);
     if (a.topic === 'next_activity') return nextActivity(a, ctx);
     if (a.topic === 'child_arrived') return childArrived(a, ctx);
     if (a.topic === 'child_driver') return childDriver(a, ctx);
     if (a.topic === 'board_summary') return boardSummary();
+    if (a.topic === 'agenda') return agenda(a, ctx);
+    if (a.topic === 'my_verification') return verification(ctx);
+    if (a.topic === 'faq') return faq(a.faq_key);
     return driverTopic(a.topic, a, ctx);
   }
   return helpReply(me);
@@ -343,10 +431,11 @@ export function suggestions(me, lists) {
   const kids = distinctChildren(me.children);
   const first = me.children[0];
   const activity = first ? lists.activities.find((x) => x.id === first.activity_id) : null;
+  list.push('מה יש לי מחר?');
   if (me.can_drive && activity) list.push('אילו הסעות אני מסיע השבוע?', `מי נוסע איתי ביום ${hebrewDay(activity.weekday)}?`);
   if (first && activity) list.push(`צריך הסעה ל${firstName(first.name)} ביום ${hebrewDay(activity.weekday)}`, `מי המסיע של ${firstName(first.name)}?`);
   if (kids.length) list.push(`${kids[0].first} הגיע?`, `מה המצב של ${kids[0].first}?`);
-  list.push('מה חדש בלוח ההודעות?', 'תודיע שאני מאחר 10 דקות');
-  if (me.can_drive) list.push('יש בקשות שממתינות לי?');
+  list.push('מה חדש בלוח ההודעות?', 'תודיע שאני מאחר 10 דקות', 'איך מבקשים הצטרפות?');
+  if (me.can_drive) list.push('יש בקשות שממתינות לי?', 'האם אני מאושר להסיע?', 'דווח שהגענו בבטחה');
   return list;
 }

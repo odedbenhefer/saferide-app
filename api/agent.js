@@ -4,7 +4,7 @@ import { send, fail, withCors } from '../lib/http.js';
 import { userFromRequest, ownRow } from '../lib/auth.js';
 import { generate, AiUnavailable } from '../lib/gemini.js';
 import { buildAgentInput } from '../lib/agent-prompt.js';
-import { buildAgentSchema, readAgentAnswer } from '../lib/agent-schema.js';
+import { buildAgentSchema, readAgentAnswer, cleanPrevious } from '../lib/agent-schema.js';
 import { readBoard, buildBoardInput, boardSchema, readSummary } from '../lib/agent-board.js';
 import activities from '../data/activities.json' with { type: 'json' };
 import areas from '../data/areas.json' with { type: 'json' };
@@ -60,7 +60,8 @@ export default withCors(async (req, res) => {
 
   const childNames = [...new Set((me.children ?? []).map((child) => child.name).filter((name) => typeof name === 'string'))];
   try {
-    const input = buildAgentInput(text, activities, areas, childNames);
+    const previous = cleanPrevious(bodyFrom(req).previous, { activities, childNames });
+    const input = buildAgentInput(text, activities, areas, childNames, previous);
     const schema = buildAgentSchema(activities, areas, childNames);
     const context = { activities, areas, childNames, defaultActivity: me.activity_id };
     // one more try when the model did not return the expected JSON
