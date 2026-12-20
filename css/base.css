@@ -399,3 +399,6 @@ h1.t2.ridi-title { display: flex; align-items: center; justify-content: space-be
 
 /* yellow circle on ride management: requests waiting for the driver's approval this week */
 .bnav-badge.wait { background: #FFC933; color: #4A3500; border-color: var(--card); }
+
+/* message board form: "activity" label without an icon, same look as the other field labels */
+.field .lbl { font: 700 15px/22px var(--sans); }

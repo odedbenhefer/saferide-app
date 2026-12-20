@@ -37,11 +37,15 @@ export function createBoard({ me, lists }) {
   const isAdmin = me.role === 'admin';
   let messages = [];
   let failed = false;
-  const activitySelect = el('select', { id: 'talk-act', class: 'in' });
+  // the activity is chosen with buttons (this is a phone app: no drop-down list); 'chosen' holds the activity id
+  let chosen = '';
+  const activityChoices = el('div', { class: 'choices', role: 'group', 'aria-label': 'חוג' });
   const childLine = el('p', { class: 'cap mut' });
   const text = el('textarea', { id: 'talk-text', class: 'in', rows: '3', maxlength: String(TALK_MAX), placeholder: 'כתבו הודעה (טקסט בלבד)' });
   const note = el('p', { class: 'err', role: 'status' });
-  const send = el('button', { type: 'submit', class: 'btn primary block' }, icon('send', 20), 'שליחה');
+  // a round arrow floats at the corner of the text field, like the send button in the chat with Ridi
+  const send = el('button', { type: 'submit', class: 'send-fab idle', 'aria-label': 'שליחה' }, icon('arrowup', 24));
+  text.addEventListener('input', () => send.classList.toggle('idle', !text.value.trim()));
   const list = el('div', { class: 'talk', 'aria-label': 'הודעות, החדשה ביותר למעלה' });
 
   const activities = () => {
@@ -50,10 +54,11 @@ export function createBoard({ me, lists }) {
   };
   const drawForm = () => {
     const ids = activities();
-    const keep = ids.includes(activitySelect.value) ? activitySelect.value : ids[0];
-    activitySelect.replaceChildren(...ids.map((id) => el('option', { value: id }, lists.activityName[id] ?? id)));
-    activitySelect.value = keep;
-    const child = isAdmin ? null : visibleEntries(me.children).find((c) => c.activity_id === keep);
+    chosen = ids.includes(chosen) ? chosen : ids[0];
+    activityChoices.style.gridTemplateColumns = `repeat(${Math.min(ids.length, 3) || 1}, 1fr)`;
+    activityChoices.replaceChildren(...ids.map((id) => el('button', { type: 'button', class: 'choice', 'aria-pressed': String(id === chosen),
+      onclick: () => { chosen = id; drawForm(); } }, lists.activityName[id] ?? id)));
+    const child = isAdmin ? null : visibleEntries(me.children).find((c) => c.activity_id === chosen);
     childLine.textContent = child ? `הילד שיופיע בהודעה: ${child.name}` : '';
   };
   const drawList = () => {
@@ -74,28 +79,30 @@ export function createBoard({ me, lists }) {
     drawList();
   };
 
-  activitySelect.addEventListener('change', drawForm);
   const form = el('form', { class: 'card talkf', novalidate: true },
-    el('div', { class: 'field' }, el('label', { for: 'talk-act' }, icon('ball'), el('span', {}, 'חוג')), activitySelect, childLine),
-    el('div', { class: 'field' }, el('label', { for: 'talk-text' }, 'הודעה לקבוצה'), text),
-    note, send);
+    el('div', { class: 'field' }, el('span', { class: 'lbl' }, 'חוג'), activityChoices, childLine),
+    el('div', { class: 'field' }, el('label', { for: 'talk-text' }, 'הודעה לקבוצה'), el('div', { class: 'ask-box' }, text, send)),
+    note);
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     const body = text.value.replace(/\r\n?/g, '\n').replace(/\n{3,}/g, '\n\n').trim().slice(0, TALK_MAX);
     if (!body) { note.textContent = 'כתבו הודעה לפני השליחה.'; text.focus(); return; }
     note.textContent = '';
     send.disabled = true;
-    const child = isAdmin ? null : visibleEntries(me.children).find((c) => c.activity_id === activitySelect.value);
+    send.classList.add('busy');
+    const child = isAdmin ? null : visibleEntries(me.children).find((c) => c.activity_id === chosen);
     let saved = false;
     try {
       const { error } = await client.from('talk_messages').insert({
-        author_id: me.id, activity_id: activitySelect.value, child_id: child?.id ?? null, body,
+        author_id: me.id, activity_id: chosen, child_id: child?.id ?? null, body,
       });
       saved = !error;
     } catch { /* reported below */ }
     send.disabled = false;
+    send.classList.remove('busy');
     if (!saved) { note.textContent = 'השליחה לא הצליחה. נסו שוב.'; return; }
     text.value = '';
+    send.classList.add('idle');
     await load();
   });
 
