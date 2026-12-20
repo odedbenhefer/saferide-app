@@ -108,6 +108,20 @@ function start(me, content, lists) {
     rideForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
+  // while Ridi works: a bubble with moving dots, and a longer sentence when the answer takes its time
+  const thinking = () => {
+    const say = el('p', { class: 'bs' }, 'רידי חושב');
+    const node = el('section', { class: 'card reply thinking', role: 'status' },
+      el('span', { class: 'ridi ridi-mini', 'aria-hidden': 'true' }, ridi(30)),
+      el('div', { class: 'reply-body' }, say, el('span', { class: 'dots', 'aria-hidden': 'true' }, el('i'), el('i'), el('i'))));
+    const timers = [
+      setTimeout(() => { say.textContent = 'עוד רגע, בודק את זה'; }, 5000),
+      setTimeout(() => { say.textContent = 'זה לוקח קצת יותר מהרגיל, עוד רגע'; }, 12000),
+      setTimeout(() => { say.textContent = 'השירות איטי עכשיו. אפשר לחכות עוד קצת או לנסות שוב'; }, 20000),
+    ];
+    return { node, stop: () => { timers.forEach(clearTimeout); node.remove(); } };
+  };
+
   // the last request of this conversation, so that "ומה ביום רביעי?" can continue it
   let previous = null;
   const CONTINUES = ['question', 'find_ride', 'manage_request', 'cancel_ride', 'ride_action'];
@@ -141,6 +155,8 @@ function start(me, content, lists) {
     if (!text.value.trim()) { askNote.textContent = 'כתבו לרידי מה אתם צריכים.'; return; }
     askButton.disabled = true;
     askButton.classList.add('busy');
+    const wait = thinking();
+    answers.replaceChildren(wait.node);
     let answer = null;
     try {
       const { data } = await client.auth.getSession();
@@ -148,8 +164,9 @@ function start(me, content, lists) {
     } catch { /* reported below */ }
     askButton.disabled = false;
     askButton.classList.remove('busy');
-    if (!answer?.ok) { askNote.textContent = answer?.message ?? 'אין תשובה מהשרת. נסו שוב.'; return; }
-    await show(answer);
+    if (!answer?.ok) { wait.stop(); askNote.textContent = answer?.message ?? 'אין תשובה מהשרת. נסו שוב.'; return; }
+    await show(answer); // the bubble stays until the answer is drawn
+    wait.stop();
   });
 
   rideForm.addEventListener('submit', async (event) => {
