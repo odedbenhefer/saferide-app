@@ -443,11 +443,11 @@ button.opt { font: inherit; text-align: start; cursor: pointer; }
 .chip.open .ic { background: #12A3B4; }
 .chip.out { background: var(--out-bg); color: var(--out-fg); }
 
-/* the arrow that opens and closes a card: a round outline only */
-.chev { width: 44px; height: 44px; border: 2px solid var(--brand-header); border-radius: var(--r-full); background: transparent; color: var(--brand-header); }
+/* the arrow that opens and closes a card: just the purple arrow, with a 44px touch area */
+.chev { width: 44px; height: 44px; border: 0; border-radius: var(--r-full); background: transparent; color: var(--brand-header); }
 .chev .ic { stroke-width: 2.6; }
 .fold-btn { width: 44px; height: 44px; margin-inline-start: -4px; }
-.strip .chev { width: 32px; height: 32px; border: 0; }
+.strip .chev { width: 32px; height: 32px; }
 
 /* bottom bar: the chosen item in the purple of the header */
 .bnav-item[aria-current="page"] { background: var(--brand-header); color: #fff; }
