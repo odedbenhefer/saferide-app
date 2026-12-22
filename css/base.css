@@ -496,3 +496,6 @@ button.opt { font: inherit; text-align: start; cursor: pointer; }
 /* mark as completed: the aqua of the logo, with purple text and icon */
 .btn.aqua { background: var(--brand-safe); color: var(--brand-header); }
 .btn.aqua:disabled { background: var(--none-bg); color: var(--none-fg); }
+
+/* the ride form (open a ride): the card is the light lilac of the light buttons, so the white choices stand out on it */
+.card.form-lilac { background: #ECE8FF; }
