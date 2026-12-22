@@ -449,12 +449,9 @@ button.opt { font: inherit; text-align: start; cursor: pointer; }
 .fold-btn { width: 44px; height: 44px; margin-inline-start: -4px; }
 .strip .chev { width: 32px; height: 32px; border: 0; }
 
-/* bottom bar: the chosen item in the purple of the header */
-.bnav-item[aria-current="page"] { background: var(--brand-header); color: #fff; }
+/* bottom bar: the chosen item in the blue of "Ride" in the logo, with the header purple on it (contrast 5.2:1) */
+.bnav-item[aria-current="page"] { background: var(--brand-ride); color: var(--brand-header); }
 .bnav-item:active { background: var(--action-line); }
-
-/* the chosen child in the header: the aqua of the logo */
-.kid[aria-pressed="true"] { background: var(--tint-aqua); border-color: var(--tint-aqua); color: var(--brand-header); }
 
 /* buttons: a soft lilac for the secondary one */
 .btn.secondary { background: #ECE8FF; border-color: var(--action-line); color: var(--brand-header); }
