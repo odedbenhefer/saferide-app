@@ -493,6 +493,6 @@ button.opt { font: inherit; text-align: start; cursor: pointer; }
 .opt.tone-leave .actic { color: #C25A14; }
 .opt.tone-ride:active, .opt.tone-msg:active, .opt.tone-cancel:active, .opt.tone-leave:active { filter: brightness(.97); }
 
-/* the green action buttons (mark as completed, we arrived safely) lift like the purple primary ones */
-.btn.success { box-shadow: 0 6px 14px rgba(23, 102, 58, .25); }
-.btn.success:disabled { box-shadow: none; }
+/* mark as completed: the aqua of the logo, with purple text and icon */
+.btn.aqua { background: var(--brand-safe); color: var(--brand-header); }
+.btn.aqua:disabled { background: var(--none-bg); color: var(--none-fg); }
