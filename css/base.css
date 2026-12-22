@@ -470,7 +470,9 @@ button.opt { font: inherit; text-align: start; cursor: pointer; }
 
 /* "fill in the details" box: the send arrow and the close button sit a little higher */
 .ask-hd + .ask-box .send-fab { bottom: 22px; }
-.ask-hd .menu-x { margin-top: -8px; }
+.ask-hd .menu-x { position: relative; width: 32px; height: 32px; margin-top: -4px; }
+.ask-hd .menu-x .ic { width: 18px; height: 18px; }
+.ask-hd .menu-x::after { content: ""; position: absolute; inset: -6px; } /* keeps a 44px touch area */
 
 /* the same white tiles everywhere: quick questions, choices and steppers on the grey screen, grey tiles inside white sheets; fields keep a light border */
 .sugg, .choice, .step { border: 0; background: var(--card); color: var(--brand-header); }
