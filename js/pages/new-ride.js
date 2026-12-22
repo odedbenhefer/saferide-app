@@ -161,7 +161,7 @@ function start(me, content, lists) {
   const saveNote = el('p', { class: 'err', role: 'alert' });
   const saveButton = el('button', { type: 'submit', class: 'btn primary block' }, 'אישור ושמירה');
   const areaField = field('area', 'אזור', choices(area, 2), 'pin');
-  const rideForm = el('form', { class: 'card form-lilac', hidden: true, novalidate: true },
+  const rideForm = el('form', { class: 'card', hidden: true, novalidate: true },
     el('h2', { class: 't3' }, 'בדקו ותקנו'),
     field('activity', 'חוג', choices(activity, 3), 'ball'), field('direction', 'כיוון', choices(direction, 2), 'car'),
     field('date', 'תאריך', datePick, 'cal'), dayHint, field('time', 'שעה', el('div', {}, timeField, time), 'clock'), areaField,
