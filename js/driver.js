@@ -9,7 +9,7 @@ import { weekdayOf, isPast, reportWindow, todayInJerusalem } from '../shared/dat
 export const dirOf = (ride) => (ride.direction === 'to' ? 'out' : 'back');
 const other = (d) => (d === 'out' ? 'back' : 'out');
 const label = (d) => (d === 'out' ? 'הלוך' : 'חזור');
-const STATUS = { open: ['ok', 'check', 'פתוחה'], full: ['none', 'minus', 'מלאה'], cancelled: ['no', 'x', 'בוטלה'], completed: ['ok', 'check', 'הושלמה'] };
+const STATUS = { open: ['open', 'plus', 'פתוחה'], full: ['none', 'lock', 'מלאה'], cancelled: ['none', 'ban', 'בוטלה'], completed: ['ok', 'check', 'הושלמה'] };
 
 export const seatsLine = (ride) => (ride.seats_free === 0 ? 'אין מקומות פנויים' : ride.seats_free === 1 ? 'מקום פנוי אחד' : `${ride.seats_free} מקומות פנויים`);
 
@@ -93,7 +93,7 @@ export function pendingBlock(request, ride, { lists, people, onResult }) {
   const full = ride.seats_free === 0 || ride.status !== 'open';
   const approve = el('button', { type: 'button', class: 'btn primary', disabled: full || undefined,
     onclick: () => decide('approve', request, d, [approve, reject], onResult) }, `אישור ${label(d)}`);
-  const reject = el('button', { type: 'button', class: 'btn secondary',
+  const reject = el('button', { type: 'button', class: 'btn danger',
     onclick: () => decide('reject', request, d, [approve, reject], onResult) }, 'דחייה');
   return el('div', { class: 'dirbox pending' },
     el('div', { class: 'dir-hd' }, el('span', {}, `${child} · ${label(d)}`)),
