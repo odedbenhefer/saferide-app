@@ -496,3 +496,8 @@ button.opt { font: inherit; text-align: start; cursor: pointer; }
 /* mark as completed: the aqua of the logo, with purple text and icon */
 .btn.aqua { background: var(--brand-safe); color: var(--brand-header); }
 .btn.aqua:disabled { background: var(--none-bg); color: var(--none-fg); }
+
+/* groups of choices (course, direction, day, area, course in a message) are a segmented strip: one light lilac band, and the chosen one is a raised white button inside it */
+.choices { background: #ECE8FF; border-radius: 22px; padding: 5px; gap: 4px; }
+.choices .choice, .menu .choices .choice { background: transparent; color: #4A4480; min-height: 46px; border-radius: 17px; }
+.choices .choice[aria-pressed="true"], .menu .choices .choice[aria-pressed="true"] { background: #fff; color: var(--brand-header); font-weight: 800; box-shadow: 0 2px 6px rgba(58, 51, 104, .22); }
