@@ -512,3 +512,8 @@ button.opt { font: inherit; text-align: start; cursor: pointer; }
 
 /* the message board: my own message is a light lilac bubble with dark purple text (others stay white) */
 .bub.own { background: var(--tint-lilac); color: var(--brand-header); }
+
+/* the main action buttons (approve and save, request to join, open a ride, publish, start a trip ...): the blue-violet of the word "Ride" in the logo, with dark purple text (white on it is only 2.2:1) */
+.btn.primary { background: var(--brand-ride); color: var(--brand-header); box-shadow: 0 6px 14px rgba(143, 174, 255, .45); }
+.btn.primary:hover { background: #9BB8FF; }
+.btn.primary:disabled { background: var(--none-bg); color: var(--none-fg); box-shadow: none; }
