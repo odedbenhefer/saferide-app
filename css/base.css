@@ -480,3 +480,15 @@ button.opt { font: inherit; text-align: start; cursor: pointer; }
 .menu .choice, .menu .step, .menu .opt { background: var(--ground); border: 0; }
 .menu .choice[aria-pressed="true"] { background: var(--action); }
 .opt { border: 0; background: var(--ground); }
+
+/* the "what would you like to do" sheet: the X sits a little higher, and every choice has its own soft colour (light background, full-colour icon) */
+.menu-hd > .menu-x { margin-top: -8px; }
+.opt.tone-ride { background: var(--tint-lilac); }
+.opt.tone-ride .actic { color: var(--brand-header); }
+.opt.tone-msg { background: #D4F4F7; }
+.opt.tone-msg .actic { color: #0B7C8A; }
+.opt.tone-cancel { background: var(--no-bg); }
+.opt.tone-cancel .actic { color: #C2314F; }
+.opt.tone-leave { background: var(--back-bg); }
+.opt.tone-leave .actic { color: #C25A14; }
+.opt.tone-ride:active, .opt.tone-msg:active, .opt.tone-cancel:active, .opt.tone-leave:active { filter: brightness(.97); }
