@@ -65,8 +65,8 @@ function profileButton(me, name) {
         el('div', {}, el('h2', { class: 't2' }, name), el('p', { class: 'bsm mut' }, me.role === 'admin' ? 'מנהל החוג' : me.can_drive ? 'הורה מסיע' : 'הורה')),
         el('button', { type: 'button', class: 'menu-x', 'aria-label': 'סגירה', onclick: close }, icon('x', 22))),
       el('div', { class: 'opts' },
-        opt('a', { href: details }, 'user', 'הפרטים שלי', me.role === 'admin' ? 'פרטים אישיים ועריכה' : 'פרטים אישיים, ילדים, חוגים ועריכה'),
-        opt('button', { type: 'button', onclick: signOut }, 'logout', 'יציאה', 'התנתקות מהמשתמש'))));
+        opt('a', { href: details, class: 'opt tone-ride' }, 'user', 'הפרטים שלי', me.role === 'admin' ? 'פרטים אישיים ועריכה' : 'פרטים אישיים, ילדים, חוגים ועריכה'),
+        opt('button', { type: 'button', class: 'opt tone-cancel', onclick: signOut }, 'logout', 'יציאה', 'התנתקות מהמשתמש'))));
   const button = el('button', { type: 'button', class: 'prof-btn', 'aria-label': 'הפרופיל שלי', 'aria-haspopup': 'dialog',
     onclick: () => { sheet.hidden = false; sheet.querySelector('a.opt').focus(); } }, icon('person'));
   document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !sheet.hidden) close(); });
