@@ -505,3 +505,7 @@ button.opt { font: inherit; text-align: start; cursor: pointer; }
 /* the lists of the "+" sheet (cancel a ride, take a child out): the same look as the screens: the grey ground with white cards on it */
 .menu:has(.manage-list) { background: var(--ground); }
 .menu:has(.manage-list) .menu-x { background: var(--card); }
+
+/* text fields: when one is being typed in, the border turns a clear mid-purple and a soft halo shows (no thick dark ring); keyboard users still see it (3.4:1 against white) */
+.in:focus-visible { outline: none; border-color: #8B80D4; box-shadow: 0 0 0 3px rgba(139, 128, 212, .22); }
+.date-field:focus-within { outline: none; border-color: #8B80D4; box-shadow: 0 0 0 3px rgba(139, 128, 212, .22); }
