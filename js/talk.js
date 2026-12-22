@@ -80,9 +80,8 @@ export function createBoard({ me, lists }) {
   };
 
   const form = el('form', { class: 'card talkf', novalidate: true },
-    el('div', { class: 'field' }, el('span', { class: 'lbl' }, 'חוג'), activityChoices, childLine),
-    el('div', { class: 'field' }, el('label', { for: 'talk-text' }, 'הודעה לקבוצה'), el('div', { class: 'ask-box' }, text, send)),
-    note);
+    el('div', { class: 'field' }, el('label', { for: 'talk-text' }, 'הודעה לקבוצה'), el('div', { class: 'ask-box' }, text, send), note),
+    el('div', { class: 'field' }, el('span', { class: 'lbl' }, 'חוג'), activityChoices, childLine));
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     const body = text.value.replace(/\r\n?/g, '\n').replace(/\n{3,}/g, '\n\n').trim().slice(0, TALK_MAX);
