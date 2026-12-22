@@ -475,7 +475,7 @@ button.opt { font: inherit; text-align: start; cursor: pointer; }
 /* the same white tiles everywhere: quick questions, choices and steppers on the grey screen, grey tiles inside white sheets; fields keep a light border */
 .sugg, .choice, .step { border: 0; background: var(--card); color: var(--brand-header); }
 .sugg { font-weight: 700; }
-.choice[aria-pressed="true"] { background: var(--tint-lilac); color: var(--brand-header); box-shadow: inset 0 0 0 1.5px var(--brand-header); }
+.choice[aria-pressed="true"] { background: var(--tint-lilac); color: var(--brand-header); font-weight: 800; }
 .step:active { background: var(--tint-lilac); }
 .menu .choice, .menu .step, .menu .opt { background: var(--ground); border: 0; }
 .menu .choice[aria-pressed="true"] { background: var(--tint-lilac); }
