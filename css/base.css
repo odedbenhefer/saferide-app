@@ -467,3 +467,7 @@ button.opt { font: inherit; text-align: start; cursor: pointer; }
 .dirbox { border: 0; background: var(--card); }
 .card .dirbox { border: 1.5px solid var(--line); }
 .bub.oth { border: 0; }
+
+/* "fill in the details" box: the send arrow and the close button sit a little higher */
+.ask-hd + .ask-box .send-fab { bottom: 22px; }
+.ask-hd .menu-x { margin-top: -8px; }
