@@ -64,6 +64,13 @@ export function collapseHeader(header) {
     requestAnimationFrame(() => { waiting = false; update(); });
   }, { passive: true });
   window.addEventListener('resize', measure);
+  // the header is fixed, so it copies the width and place of the page. When the page gets long, a desktop scrollbar appears and the page
+  // moves a few pixels without any resize event; measure again in that same frame, before it is drawn, so the purple does not jump later
+  const place = () => { const box = app.getBoundingClientRect(); return `${box.left}/${box.width}`; };
+  let seen = place();
+  new ResizeObserver(() => {
+    if (place() !== seen) { seen = place(); measure(); }
+  }).observe(document.documentElement);
   measure();
   document.fonts?.ready.then(measure);
 }
