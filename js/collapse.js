@@ -4,7 +4,7 @@
 // the old header reached 32px under the white sheet; Ridi still sits on that lower edge
 const LIFT = 32;
 const BIG = 78; // Ridi's size at the top of the page
-const RAISE = 8; // and how far above the lower edge it floats
+const RAISE = 20; // and how far above the lower edge it floats
 const clamp = (value) => Math.min(1, Math.max(0, value));
 
 export function collapseHeader(header) {
@@ -48,7 +48,7 @@ export function collapseHeader(header) {
     const now = expanded - range * p + LIFT;
     ridiRow.style.width = `${size}px`;
     ridiRow.style.height = `${size}px`;
-    ridiRow.style.left = `${16 + 56 * p}px`;
+    ridiRow.style.left = `${32 + 40 * p}px`; // 32px from the edge at the top, next to the profile button when collapsed
     ridiRow.style.bottom = 'auto';
     ridiRow.style.top = `${(1 - p) * (now - BIG - RAISE) + p * (12 + (44 - size) / 2)}px`;
     if (bubble) {

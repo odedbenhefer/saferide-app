@@ -152,7 +152,7 @@ a.back .ic { transform: none; } /* the back arrow always points right (the way b
 /* Ridi sits on the lower edge of the header, half over the sheet, as in the prototype (68px circle, speech bubble to its right) */
 .hd.has-ridi { position: relative; padding-bottom: 106px; }
 .hd.has-ridi + .sheet { position: relative; z-index: 1; }
-.ridi-row { position: absolute; left: var(--space-4); bottom: 8px; z-index: 2; display: block; width: 78px; height: 78px; color: inherit; text-decoration: none; }
+.ridi-row { position: absolute; left: 32px; bottom: 20px; z-index: 2; display: block; width: 78px; height: 78px; color: inherit; text-decoration: none; }
 .ridi { position: relative; width: 78px; height: 78px; flex: none; border-radius: var(--r-full); background: var(--tint-aqua); border: 4px solid var(--card); box-shadow: var(--shadow-fab); display: flex; align-items: center; justify-content: center; }
 .ridi::after { content: ""; position: absolute; inset: -8px; }
 .ridi-row:active .ridi { transform: scale(.96); }
