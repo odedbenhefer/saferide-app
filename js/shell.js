@@ -81,7 +81,7 @@ export function showLoadError() {
 
 // Ridi's small intro bubble under the user in the header. A driving parent gets to the ride form, where Ridi fills it in.
 function ridiRow(me) {
-  const face = el('span', { class: 'ridi' }, ridi(44));
+  const face = el('span', { class: 'ridi' }, ridi(50));
   const say = el('span', { class: 'ridi-say' }, el('b', {}, 'אני רידי,'), el('br'), 'סוכן ה-AI החכם שלך');
   return me.role === 'parent'
     ? el('a', { class: 'ridi-row', href: 'new-ride.html', 'aria-label': 'רידי, סוכן ה-AI. שיחה עם רידי' }, face, say)

@@ -3,6 +3,8 @@
 // Everything follows the scroll (p = 0 at the top of the page, 1 when collapsed), so scrolling back up opens it again.
 // the old header reached 32px under the white sheet; Ridi still sits on that lower edge
 const LIFT = 32;
+const BIG = 78; // Ridi's size at the top of the page
+const RAISE = 8; // and how far above the lower edge it floats
 const clamp = (value) => Math.min(1, Math.max(0, value));
 
 export function collapseHeader(header) {
@@ -42,13 +44,13 @@ export function collapseHeader(header) {
     header.style.setProperty('--p', String(p));
     if (!ridiRow) return;
     // Ridi: from the big face on the lower edge of the header to a small one next to the profile button
-    const size = 68 - 28 * p;
+    const size = BIG - 38 * p;
     const now = expanded - range * p + LIFT;
     ridiRow.style.width = `${size}px`;
     ridiRow.style.height = `${size}px`;
     ridiRow.style.left = `${16 + 56 * p}px`;
     ridiRow.style.bottom = 'auto';
-    ridiRow.style.top = `${(1 - p) * (now - 68) + p * (12 + (44 - size) / 2)}px`;
+    ridiRow.style.top = `${(1 - p) * (now - BIG - RAISE) + p * (12 + (44 - size) / 2)}px`;
     if (bubble) {
       bubble.style.opacity = String(Math.max(0, 1 - p * 4));
       bubble.style.visibility = p > 0.25 ? 'hidden' : 'visible';
