@@ -450,7 +450,6 @@ button.opt { font: inherit; text-align: start; cursor: pointer; }
 
 /* bottom bar: the chosen item in the purple of the header */
 .bnav-item[aria-current="page"] { background: var(--brand-header); color: #fff; }
-.bnav-item:active { background: var(--brand-header); color: #fff; }
 
 /* buttons: a soft lilac for the secondary one */
 .btn.secondary { background: #ECE8FF; border-color: var(--action-line); color: var(--brand-header); }
