@@ -64,6 +64,8 @@ const ICONS = {
   close: [['path',{d:'M6 6l12 12M18 6L6 18'}]],
   overview: [['rect',{x:'4',y:'4',width:'7',height:'7',rx:'2'}],['rect',{x:'13',y:'4',width:'7',height:'7',rx:'2'}],['rect',{x:'4',y:'13',width:'7',height:'7',rx:'2'}],['rect',{x:'13',y:'13',width:'7',height:'7',rx:'2'}]],
   chat: [['path',{d:'M4 5h16v11H9l-5 4z'}]],
+  lock: [['rect',{x:'5',y:'11',width:'14',height:'9',rx:'2'}],['path',{d:'M8 11V8a4 4 0 0 1 8 0v3'}]],
+  ban: [['circle',{cx:'12',cy:'12',r:'9'}],['path',{d:'M5.6 5.6l12.8 12.8'}]],
 };
 
 // Icons are drawn from path data, so no markup strings are parsed.

@@ -3,6 +3,8 @@
 // Everything follows the scroll (p = 0 at the top of the page, 1 when collapsed), so scrolling back up opens it again.
 // the old header reached 32px under the white sheet; Ridi still sits on that lower edge
 const LIFT = 32;
+const BIG = 78; // Ridi's size at the top of the page
+const RAISE = 20; // and how far above the lower edge it floats
 const clamp = (value) => Math.min(1, Math.max(0, value));
 
 export function collapseHeader(header) {
@@ -42,13 +44,13 @@ export function collapseHeader(header) {
     header.style.setProperty('--p', String(p));
     if (!ridiRow) return;
     // Ridi: from the big face on the lower edge of the header to a small one next to the profile button
-    const size = 68 - 28 * p;
+    const size = BIG - 38 * p;
     const now = expanded - range * p + LIFT;
     ridiRow.style.width = `${size}px`;
     ridiRow.style.height = `${size}px`;
-    ridiRow.style.left = `${16 + 56 * p}px`;
+    ridiRow.style.left = `${32 + 40 * p}px`; // 32px from the edge at the top, next to the profile button when collapsed
     ridiRow.style.bottom = 'auto';
-    ridiRow.style.top = `${(1 - p) * (now - 68) + p * (12 + (44 - size) / 2)}px`;
+    ridiRow.style.top = `${(1 - p) * (now - BIG - RAISE) + p * (12 + (44 - size) / 2)}px`;
     if (bubble) {
       bubble.style.opacity = String(Math.max(0, 1 - p * 4));
       bubble.style.visibility = p > 0.25 ? 'hidden' : 'visible';
@@ -62,6 +64,13 @@ export function collapseHeader(header) {
     requestAnimationFrame(() => { waiting = false; update(); });
   }, { passive: true });
   window.addEventListener('resize', measure);
+  // the header is fixed, so it copies the width and place of the page. When the page gets long, a desktop scrollbar appears and the page
+  // moves a few pixels without any resize event; measure again in that same frame, before it is drawn, so the purple does not jump later
+  const place = () => { const box = app.getBoundingClientRect(); return `${box.left}/${box.width}`; };
+  let seen = place();
+  new ResizeObserver(() => {
+    if (place() !== seen) { seen = place(); measure(); }
+  }).observe(document.documentElement);
   measure();
   document.fonts?.ready.then(measure);
 }

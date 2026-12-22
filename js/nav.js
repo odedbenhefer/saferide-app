@@ -18,7 +18,9 @@ const ADMIN_ITEMS = [
 function sheetOptions(me, openPanel) {
   const opt = (tag, props, name, title, sub) => el(tag, { class: 'opt', ...props }, el('span', { class: 'actic', 'aria-hidden': 'true' }, icon(name, 26)),
     el('span', { class: 'grow' }, el('span', { class: 'bs' }, title), el('span', { class: 'cap mut' }, sub)));
-  const message = (href) => opt('a', { href }, 'edit', 'כתיבת הודעה', 'פרסום הודעה בלוח ההודעות השיתופי');
+  // each choice has its own soft colour; a choice that is not available stays grey
+  const tone = (node, name) => { if (!node.classList.contains('off')) node.classList.add(name); return node; };
+  const message = (href) => tone(opt('a', { href }, 'edit', 'כתיבת הודעה', 'פרסום הודעה בלוח ההודעות השיתופי'), 'tone-msg');
   if (me.role === 'admin') return [message('admin-msgs.html?focus=1')];
   const ride = me.can_drive
     ? opt('a', { href: 'open-ride.html' }, 'car', 'פתיחת הסעה', 'מילוי פרטי ההסעה: חוג, יום, שעה ואזור')
@@ -29,7 +31,7 @@ function sheetOptions(me, openPanel) {
   const leave = (me.children ?? []).length
     ? opt('button', { type: 'button', onclick: () => openPanel('leave') }, 'users', 'הוצאת ילד מהסעה', 'בחירה מההסעות שהילד שלי רשום אליהן')
     : opt('div', { class: 'opt off', 'aria-disabled': 'true' }, 'users', 'הוצאת ילד מהסעה', 'אין ילד משויך לחשבון');
-  return [ride, message('notifs.html?tab=talk&focus=1'), el('hr', { class: 'opt-sep' }), cancel, leave];
+  return [tone(ride, 'tone-ride'), message('notifs.html?tab=talk&focus=1'), el('hr', { class: 'opt-sep' }), tone(cancel, 'tone-cancel'), tone(leave, 'tone-leave')];
 }
 
 function addSheet(me) {

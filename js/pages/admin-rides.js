@@ -9,7 +9,7 @@ import { ACTIVITY_ICON } from '../cards.js';
 import { weekdayOf, weekIndex, weekStart, todayInJerusalem } from '../../shared/dates.js';
 
 const COLUMNS = 'id,direction,activity_id,ride_date,ride_time,area_id,seats_total,seats_free,status,driver:parents!driver_id(id,full_name)';
-const STATUS = { open: ['ok', 'check', 'פתוחה'], full: ['none', 'minus', 'מלאה'], cancelled: ['no', 'x', 'בוטלה'], completed: ['ok', 'check', 'הושלמה'] };
+const STATUS = { open: ['open', 'plus', 'פתוחה'], full: ['none', 'lock', 'מלאה'], cancelled: ['none', 'ban', 'בוטלה'], completed: ['ok', 'check', 'הושלמה'] };
 
 function rideRow(ride, lists) {
   const d = ride.direction === 'to' ? 'הלוך' : 'חזור';

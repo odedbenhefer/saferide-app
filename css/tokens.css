@@ -1,18 +1,18 @@
-/* Tokens of design_system_v1020.md (light). */
+/* Tokens of design_system_v1020.md (light). Design experiment: purple actions (#3A3368), lilac and aqua tints, no blue accent; screen background #ECEEF8 under white cards. */
 :root {
-  --ground: #F2F4FA; --sheet: #F7F8FC; --card: #FFFFFF; --line: #E3E7F2; --card-line: #CBD3EA;
+  --ground: #ECEEF8; --sheet: #ECEEF8; --card: #FFFFFF; --line: #E3E7F2; --card-line: #CBD3EA;
   --ink: #1E2340; --ink-muted: #5B6280;
   --tint-sky: #B9C7FF; --tint-aqua: #A6E8EE; --tint-blush: #FFD3DE; --tint-lilac: #DCD6FF;
-  --action: #3D5BD9; --action-hover: #2A44B0; --on-action: #FFFFFF; --action-line: #C9D2F2; --action-text: #2E47B8; --focus: #3D5BD9;
+  --action: #3A3368; --action-hover: #2D2759; --on-action: #FFFFFF; --action-line: #CFC8F5; --action-text: #3A3368; --focus: #3A3368;
   --brand-safe: #A6E8EE; --brand-ride: #8FAEFF; --brand-header: #3A3368; --on-header: #F4F2FF; --on-header-muted: #DDD9F5;
   --ok-bg: #D7F5E3; --ok-fg: #17663A; --none-bg: #ECEFF5; --none-fg: #4A5168; --no-fg: #A3203F;
   --shadow-card: 0 4px 16px rgba(30, 35, 64, .06);
   --display: "Rubik", "Heebo", system-ui, sans-serif; --sans: "Heebo", "Rubik", system-ui, sans-serif;
   --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 20px; --space-6: 24px; --space-8: 32px;
   --r-md: 16px; --r-btn: 18px; --r-card: 24px; --r-sheet: 34px; --r-full: 999px;
-  --tint-peach: #FFD0B5; --row-out: #F3F5FF; --row-back: #FFF5EE; --back-bg: #FFE3D2; --back-fg: #9A4310; --out-fg: #2E47B8;
+  --tint-peach: #FFD0B5; --row-out: #F3F5FF; --row-back: #FFF5EE; --back-bg: #FFE3D2; --back-fg: #9A4310; --out-fg: #3A3368;
   --verified-bg: #E6F7EE; --wait-bg: #FFF1C7; --wait-fg: #7A5300; --note-bg: #FFF6DA; --no-bg: #FFE0E6; --no-line: #E3B8C4;
   --success: #17663A; --on-success: #FFFFFF;
   color-scheme: light;
 }
-:root { --ridi: #FF7A9A; --accent-text: #C92F58; --tab-line: #E5486F; --out-bg: #DCE3FF; --shadow-fab: 0 8px 22px rgba(30, 35, 64, .2); --shadow-nav: 0 -6px 20px rgba(30, 35, 64, .06); }
+:root { --ridi: #FF7A9A; --accent-text: #C92F58; --tab-line: #E5486F; --out-bg: #DCD6FF; --shadow-fab: 0 8px 22px rgba(30, 35, 64, .2); --shadow-nav: 0 -6px 20px rgba(30, 35, 64, .06); }

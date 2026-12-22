@@ -37,7 +37,7 @@ h1, h2, h3, h4, p { margin: 0; }
 .pgttl { margin-bottom: var(--space-5); }
 .stack { display: flex; flex-direction: column; gap: var(--space-4); }
 
-.card { background: var(--card); border: 1.5px solid var(--card-line); border-radius: var(--r-card); box-shadow: var(--shadow-card); padding: var(--space-4); display: flex; flex-direction: column; gap: var(--space-3); }
+.card { background: var(--card); border: 0; border-radius: var(--r-card); box-shadow: none; padding: var(--space-4); display: flex; flex-direction: column; gap: var(--space-3); }
 .row { display: flex; align-items: center; gap: var(--space-3); }
 .kv { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); padding-top: 10px; border-top: 1px solid var(--line); }
 .chip { display: inline-flex; align-items: center; gap: var(--space-1); height: 28px; padding: 0 10px; border-radius: var(--r-full); font: 500 13px/18px var(--sans); white-space: nowrap; }
@@ -89,10 +89,9 @@ a.back .ic { transform: none; } /* the back arrow always points right (the way b
 .app.has-nav .sheet { padding-bottom: 128px; }
 .bnav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: min(100%, 430px); background: var(--card); border-radius: var(--r-sheet) var(--r-sheet) 0 0; box-shadow: var(--shadow-nav); padding: var(--space-2) var(--space-3) calc(var(--space-2) + env(safe-area-inset-bottom, 0px)); z-index: 10; }
 .bnav-in { display: flex; align-items: center; padding-left: 88px; }
-.bnav-item { position: relative; flex: 1; max-width: 104px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 56px; padding: 4px 2px; border-radius: 20px; color: var(--ink-muted); text-decoration: none; font: 600 12px/16px var(--sans); transition: background-color .15s ease; }
+.bnav-item { position: relative; flex: 1; max-width: 104px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 56px; padding: 4px 2px; border-radius: 20px; color: var(--ink-muted); text-decoration: none; font: 600 12px/16px var(--sans); -webkit-tap-highlight-color: transparent; }
 .bnav-item .ic { stroke-width: 2; }
 .bnav-item[aria-current="page"] { background: var(--out-bg); color: var(--action-text); }
-.bnav-item:active { background: var(--action-line); }
 .bnav-item[aria-current="page"] .ic { stroke-width: 2.4; }
 .fab { position: absolute; left: var(--space-5); top: -24px; width: 64px; height: 64px; border-radius: var(--r-full); border: 4px solid var(--card); background: var(--tint-aqua); color: var(--ink); display: inline-flex; align-items: center; justify-content: center; box-shadow: var(--shadow-fab); cursor: pointer; }
 .fab .ic { stroke-width: 2.6; }
@@ -141,7 +140,7 @@ a.back .ic { transform: none; } /* the back arrow always points right (the way b
 .bc { font: 400 12px/18px var(--sans); opacity: .85; }
 .bt { font: 400 16px/24px var(--sans); white-space: pre-wrap; }
 .bm { font: 400 12px/16px var(--sans); opacity: .8; align-self: flex-end; }
-.strip { display: flex; align-items: center; gap: var(--space-3); min-height: 64px; padding: var(--space-3) var(--space-4); background: var(--card); border: 1.5px solid var(--card-line); border-radius: var(--r-card); color: var(--ink); text-decoration: none; }
+.strip { display: flex; align-items: center; gap: var(--space-3); min-height: 64px; padding: var(--space-3) var(--space-4); background: var(--card); border: 0; border-radius: var(--r-card); color: var(--ink); text-decoration: none; }
 .strip.urgent { background: var(--wait-bg); border-color: #E8C766; color: var(--wait-fg); }
 .strip.urgent .actic { background: color-mix(in srgb, var(--wait-fg) 16%, transparent); color: var(--wait-fg); }
 .strip.urgent .mut { color: var(--wait-fg); }
@@ -152,11 +151,11 @@ a.back .ic { transform: none; } /* the back arrow always points right (the way b
 /* Ridi sits on the lower edge of the header, half over the sheet, as in the prototype (68px circle, speech bubble to its right) */
 .hd.has-ridi { position: relative; padding-bottom: 106px; }
 .hd.has-ridi + .sheet { position: relative; z-index: 1; }
-.ridi-row { position: absolute; left: var(--space-4); bottom: 0; z-index: 2; display: block; width: 68px; height: 68px; color: inherit; text-decoration: none; }
-.ridi { position: relative; width: 68px; height: 68px; flex: none; border-radius: var(--r-full); background: var(--tint-aqua); border: 4px solid var(--card); box-shadow: var(--shadow-fab); display: flex; align-items: center; justify-content: center; }
+.ridi-row { position: absolute; left: 32px; bottom: 20px; z-index: 2; display: block; width: 78px; height: 78px; color: inherit; text-decoration: none; }
+.ridi { position: relative; width: 78px; height: 78px; flex: none; border-radius: var(--r-full); background: var(--tint-aqua); border: 4px solid var(--card); box-shadow: var(--shadow-fab); display: flex; align-items: center; justify-content: center; }
 .ridi::after { content: ""; position: absolute; inset: -8px; }
 .ridi-row:active .ridi { transform: scale(.96); }
-.ridi-say { position: absolute; left: 78px; bottom: 38px; width: max-content; max-width: 190px; z-index: 3; padding: 8px 12px; border-radius: 14px 14px 14px 4px; background: var(--card); color: var(--ink); font: 500 13px/18px var(--sans); box-shadow: 0 2px 10px rgba(18, 21, 42, .25); }
+.ridi-say { position: absolute; left: 88px; bottom: 43px; width: max-content; max-width: 190px; z-index: 3; padding: 8px 12px; border-radius: 14px 14px 14px 4px; background: var(--card); color: var(--ink); font: 500 13px/18px var(--sans); box-shadow: 0 2px 10px rgba(18, 21, 42, .25); }
 .ridi-say b { font-weight: 700; }
 .ridi-say::before { content: ""; position: absolute; left: -5px; bottom: 10px; width: 12px; height: 12px; background: var(--card); transform: rotate(45deg); border-radius: 0 0 0 3px; }
 @media (prefers-reduced-motion: no-preference) { .ridi .ridi-face { transform-origin: 50% 100%; animation: ridi-wiggle 2.4s ease-in-out infinite; } }
@@ -167,7 +166,7 @@ a.back .ic { transform: none; } /* the back arrow always points right (the way b
 .dirbox { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); border: 1.5px solid var(--line); border-radius: var(--r-md); }
 .dirbox .dir-hd { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); font: 700 14px/20px var(--display); color: var(--action-text); }
 .pick { display: flex; align-items: center; gap: var(--space-3); width: 100%; padding: var(--space-3); border: 1.5px solid var(--line); border-radius: var(--r-md); background: var(--card); text-align: start; cursor: pointer; font: inherit; color: inherit; }
-.pick:has(:checked) { border-color: var(--action); box-shadow: 0 0 0 2px var(--action); background: #EEF1FF; }
+.pick:has(:checked) { border-color: var(--action); box-shadow: 0 0 0 2px var(--action); background: #F2F0FF; }
 .pick input[type="radio"] { width: 24px; height: 24px; flex: none; accent-color: var(--action); }
 .pick .name { font: 700 16px/22px var(--sans); }
 fieldset.dirbox { margin: 0; min-width: 0; }
@@ -294,7 +293,7 @@ button.opt { font: inherit; }
 .ask-hd label .ic { color: var(--ink-muted); width: 18px; height: 18px; }
 .ask-box { position: relative; }
 .ask-box textarea.in { padding-bottom: 64px; min-height: 140px; }
-.send-fab { position: absolute; left: 10px; bottom: 10px; width: 48px; height: 48px; padding: 0; border: 3px solid var(--card); border-radius: var(--r-full); background: linear-gradient(145deg, #5774F0 0%, var(--action) 55%, var(--action-hover) 100%); color: var(--on-action); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 6px 16px rgba(61, 91, 217, .38), 0 1px 3px rgba(30, 35, 64, .18); transition: transform .12s ease, box-shadow .12s ease, filter .15s ease; }
+.send-fab { position: absolute; left: 10px; bottom: 10px; width: 48px; height: 48px; padding: 0; border: 3px solid var(--card); border-radius: var(--r-full); background: linear-gradient(145deg, #5A4FA8 0%, var(--action) 55%, var(--action-hover) 100%); color: var(--on-action); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 6px 16px rgba(58, 51, 104, .38), 0 1px 3px rgba(30, 35, 64, .18); transition: transform .12s ease, box-shadow .12s ease, filter .15s ease; }
 .send-fab .ic { stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
 .send-fab:hover { transform: translateY(-1px); box-shadow: 0 9px 20px rgba(61, 91, 217, .42), 0 1px 3px rgba(30, 35, 64, .18); }
 .send-fab:active { transform: scale(.94); }
@@ -319,7 +318,7 @@ h1.t2.ridi-title { display: flex; align-items: center; justify-content: space-be
 .help-list { margin: 0; padding-inline-start: 18px; display: flex; flex-direction: column; gap: 6px; font: 400 14px/20px var(--sans); }
 .sugg-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
 .sugg { border: 1.5px solid var(--action-line); background: var(--card); color: var(--action-text); border-radius: 18px; padding: 10px 12px; min-height: 48px; font: 600 14px/20px var(--sans); cursor: pointer; text-align: center; display: flex; align-items: center; justify-content: center; }
-.sugg:hover { background: #EEF1FF; }
+.sugg:hover { background: #F2F0FF; }
 .sugg:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .reply-body .notice { margin: 0; }
 .reply-body select.in, .reply-body textarea.in { width: 100%; }
@@ -428,3 +427,93 @@ button.opt { font: inherit; text-align: start; cursor: pointer; }
 .trip-line > .ic { margin-top: 3px; color: var(--ink-muted); flex: none; }
 .trip-line > div { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
 .trip-call { text-decoration: none; }
+
+/* ---- Design experiment (version 5b): purple actions, aqua accents, outline arrows, plain icons, borderless white cards ---- */
+/* status chips: a coloured dot holds the icon */
+.chip { height: 28px; padding: 0 10px 0 12px; gap: 7px; font: 700 13px/18px var(--sans); }
+.chip.lg { height: 32px; padding: 0 12px 0 14px; font: 700 14px/18px var(--sans); }
+.chip.ok .ic, .chip.wait .ic, .chip.no .ic, .chip.none .ic, .chip.verified .ic, .chip.open .ic { width: 18px; height: 18px; padding: 3.5px; border-radius: 50%; stroke-width: 3.2; color: #fff; }
+.chip.lg.ok .ic, .chip.lg.wait .ic, .chip.lg.no .ic, .chip.lg.none .ic, .chip.lg.verified .ic, .chip.lg.open .ic { width: 20px; height: 20px; padding: 4px; }
+.chip.ok .ic, .chip.verified .ic { background: #2FB36B; }
+.chip.wait .ic { background: #F2B600; color: #5A3C00; }
+.chip.no .ic { background: #D63B5C; }
+.chip.none .ic { background: #8A91A8; }
+.chip.open { background: #D4F4F7; color: #0B5560; }
+.chip.open .ic { background: #12A3B4; }
+.chip.out { background: var(--out-bg); color: var(--out-fg); }
+
+/* the arrow that opens and closes a card: just the purple arrow, with a 44px touch area */
+.chev { width: 44px; height: 44px; border: 0; border-radius: var(--r-full); background: transparent; color: var(--brand-header); }
+.chev .ic { stroke-width: 2.6; }
+.fold-btn { width: 44px; height: 44px; margin-inline-start: -4px; }
+.strip .chev { width: 32px; height: 32px; }
+
+/* bottom bar: the chosen item in the purple of the header */
+.bnav-item[aria-current="page"] { background: var(--brand-header); color: #fff; }
+
+/* buttons: a soft lilac for the secondary one */
+.btn.secondary { background: #ECE8FF; border-color: var(--action-line); color: var(--brand-header); }
+.btn.secondary:disabled { background: var(--none-bg); border-color: transparent; color: var(--none-fg); }
+.btn.primary { box-shadow: 0 6px 14px rgba(58, 51, 104, .28); }
+
+/* activity icons: one colour, no coloured square behind */
+.actic, .actic.wait, .actic.ok { width: 40px; background: transparent; color: var(--brand-header); }
+.actic .ic { width: 30px; height: 30px; stroke-width: 2; }
+.strip.urgent .actic { background: transparent; }
+
+/* cards without a border: white on the greyish screen */
+.dirbox { border: 0; background: var(--card); }
+.card .dirbox { border: 1.5px solid var(--line); }
+.bub.oth { border: 0; }
+
+/* "fill in the details" box: the send arrow and the close button sit a little higher */
+.ask-hd + .ask-box .send-fab { bottom: 22px; }
+.ask-hd .menu-x { position: relative; width: 32px; height: 32px; margin-top: -4px; }
+.ask-hd .menu-x .ic { width: 18px; height: 18px; }
+.ask-hd .menu-x::after { content: ""; position: absolute; inset: -6px; } /* keeps a 44px touch area */
+
+/* the same white tiles everywhere: quick questions, choices and steppers on the grey screen, grey tiles inside white sheets; fields keep a light border */
+.sugg, .choice, .step { border: 0; background: var(--card); color: var(--brand-header); }
+.sugg { font-weight: 700; }
+.choice[aria-pressed="true"] { background: var(--tint-lilac); color: var(--brand-header); font-weight: 800; }
+.step:active { background: var(--tint-lilac); }
+.menu .choice, .menu .step, .menu .opt { background: var(--ground); border: 0; }
+.menu .choice[aria-pressed="true"] { background: var(--tint-lilac); }
+.opt { border: 0; background: var(--ground); }
+
+/* the "what would you like to do" sheet: the X sits a little higher, and every choice has its own soft colour (light background, full-colour icon) */
+.menu-hd > .menu-x { margin-top: -8px; }
+.opt.tone-ride { background: var(--tint-lilac); }
+.opt.tone-ride .actic { color: var(--brand-header); }
+.opt.tone-msg { background: #D4F4F7; }
+.opt.tone-msg .actic { color: #0B7C8A; }
+.opt.tone-cancel { background: var(--no-bg); }
+.opt.tone-cancel .actic { color: #C2314F; }
+.opt.tone-leave { background: var(--back-bg); }
+.opt.tone-leave .actic { color: #C25A14; }
+.opt.tone-ride:active, .opt.tone-msg:active, .opt.tone-cancel:active, .opt.tone-leave:active { filter: brightness(.97); }
+
+/* mark as completed: the aqua of the logo, with purple text and icon */
+.btn.aqua { background: var(--brand-safe); color: var(--brand-header); }
+.btn.aqua:disabled { background: var(--none-bg); color: var(--none-fg); }
+
+/* groups of choices (course, direction, day, area, course in a message) are a segmented strip: one light lilac band, and the chosen one is a raised white button inside it */
+.choices { background: #ECE8FF; border-radius: 22px; padding: 5px; gap: 4px; }
+.choices .choice, .menu .choices .choice { background: transparent; color: #4A4480; min-height: 46px; border-radius: 17px; }
+.choices .choice[aria-pressed="true"], .menu .choices .choice[aria-pressed="true"] { background: #fff; color: var(--brand-header); font-weight: 800; box-shadow: 0 2px 6px rgba(58, 51, 104, .22); }
+
+/* the lists of the "+" sheet (cancel a ride, take a child out): the same look as the screens: the grey ground with white cards on it */
+.menu:has(.manage-list) { background: var(--ground); }
+.menu:has(.manage-list) .menu-x { background: var(--card); }
+
+/* text fields: when one is being typed in, the border turns a clear mid-purple and a soft halo shows (no thick dark ring); keyboard users still see it (3.4:1 against white) */
+.in:focus-visible { outline: none; border-color: #8B80D4; box-shadow: 0 0 0 3px rgba(139, 128, 212, .22); }
+.date-field:focus-within { outline: none; border-color: #8B80D4; box-shadow: 0 0 0 3px rgba(139, 128, 212, .22); }
+
+/* the message board: my own message is a light lilac bubble with dark purple text (others stay white) */
+.bub.own { background: var(--tint-lilac); color: var(--brand-header); }
+
+/* the main action buttons (approve and save, request to join, open a ride, publish, start a trip ...): the blue-violet of the word "Ride" in the logo, with dark purple text (white on it is only 2.2:1) */
+.btn.primary { background: var(--brand-ride); color: var(--brand-header); box-shadow: 0 6px 14px rgba(143, 174, 255, .45); }
+.btn.primary:hover { background: #9BB8FF; }
+.btn.primary:disabled { background: var(--none-bg); color: var(--none-fg); box-shadow: none; }
