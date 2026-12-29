@@ -524,3 +524,7 @@ button.opt { font: inherit; text-align: start; cursor: pointer; }
 .chat { display: flex; flex-direction: column; gap: var(--space-3); }
 .chat:empty { display: none; }
 .chat .reply { align-self: flex-start; max-width: 94%; border-end-start-radius: 6px; }
+
+/* A sheet (the + menu, the profile menu, the time picker) is open: the page under it does not scroll. The scrollbar room stays (scrollbar-gutter), so nothing moves. */
+html:has(.sheet-bk:not([hidden])), html:has(.sheet-bk:not([hidden])) body { overflow: hidden; }
+.sheet-bk, .menu { overscroll-behavior: contain; }
