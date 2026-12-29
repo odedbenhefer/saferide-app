@@ -362,7 +362,12 @@ function start(me, content, lists) {
       content.append(el('section', { class: 'card' }, el('p', { class: 'mut' }, 'עוד לא מורשים להסיע. מנהל החוג צריך לאשר את הרישיון, הביטוח ובדיקת הרקע.')));
       return;
     }
-    rideForm.querySelector('h2').textContent = 'פרטי ההסעה';
+    const heading = rideForm.querySelector('h2');
+    heading.textContent = 'פרטי ההסעה';
+    // the X, like on Ridi's screen: closes the screen and returns to the one the user came from
+    const top = el('div', { class: 'ask-hd' });
+    heading.before(top);
+    top.append(heading, el('button', { type: 'button', class: 'menu-x', 'aria-label': 'סגירה', onclick: leave }, icon('x', 22)));
     rideForm.hidden = false;
     activity.value = me.activity_id && activities.some((a) => a.id === me.activity_id) ? me.activity_id : activities[0]?.id;
     refresh();
