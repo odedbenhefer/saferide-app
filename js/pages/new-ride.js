@@ -395,6 +395,7 @@ try {
   if (!MANUAL) {
     const title = document.querySelector('.pgttl h1');
     title?.classList.add('ridi-title');
+    document.querySelector('.pgttl')?.classList.add('pgttl-fix'); // the title row stays under the header while the chat scrolls
     title?.append(el('span', { class: 'ridi ridi-mini' }, ridi(30)));
   }
   start(me, content, lists);
