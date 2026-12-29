@@ -517,6 +517,3 @@ button.opt { font: inherit; text-align: start; cursor: pointer; }
 .btn.primary { background: var(--brand-ride); color: var(--brand-header); box-shadow: 0 6px 14px rgba(143, 174, 255, .45); }
 .btn.primary:hover { background: #9BB8FF; }
 .btn.primary:disabled { background: var(--none-bg); color: var(--none-fg); box-shadow: none; }
-
-/* the bottom bar of the loading screen: above the purple screen, the same as the real bar */
-.bnav-early { z-index: 101; }

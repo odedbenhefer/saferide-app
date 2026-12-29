@@ -2,7 +2,17 @@
 import { el, icon } from './dom.js';
 import { countNew, CHANGED, bell, BELL_SET } from './alerts.js';
 import { manageList } from './manage.js';
-import { PARENT_ITEMS, ADMIN_ITEMS, navLinks } from './nav-items.js';
+
+const PARENT_ITEMS = [
+  { id: 'home', label: 'בית', href: 'home.html', icon: 'home' },
+  { id: 'rides', label: 'ניהול הסעות', href: 'my-ride.html', icon: 'car' },
+  { id: 'notifs', label: 'התראות', href: 'notifs.html', icon: 'bell' },
+];
+const ADMIN_ITEMS = [
+  { id: 'overview', label: 'סקירה', href: 'admin.html', icon: 'overview' },
+  { id: 'rides', label: 'ניהול הסעות', href: 'admin-rides.html', icon: 'car' },
+  { id: 'msgs', label: 'הודעות', href: 'admin-msgs.html', icon: 'chat' },
+];
 
 // The plus sheet: "what would you like to do". Open a ride and write a message, then (after a thin line) cancel a ride and take a child out of a ride.
 function sheetOptions(me, openPanel) {
@@ -99,7 +109,8 @@ function addBadge(me, item, link, waitingLink = null) {
 export function mountNav(active, me) {
   const items = me.role === 'admin' ? ADMIN_ITEMS : PARENT_ITEMS;
   const [fab, sheet] = addSheet(me);
-  const links = navLinks(items, active);
+  const links = items.map((item) => el('a', { class: 'bnav-item', href: item.href, 'aria-current': item.id === active ? 'page' : false },
+    el('span', { class: 'bnav-ic' }, icon(item.icon, 26)), el('span', { class: 'bnav-lb' }, item.label)));
   const bar = el('nav', { class: 'bnav', 'aria-label': 'ניווט ראשי' }, el('div', { class: 'bnav-in' }, links), fab);
   document.querySelector('.app').append(bar, sheet);
   document.querySelector('.app').classList.add('has-nav');
