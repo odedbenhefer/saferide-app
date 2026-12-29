@@ -1,7 +1,7 @@
 // The activity cards of a parent's screens: a card per child, activity and date,
 // with the fitting ride of each direction, or the state of the request (ARCHITECTURE 5.5).
 import { el, icon, avatar, hebrewDay, shortDate, statusChip, dirChip } from './dom.js';
-import { summary, isVerified, groupByWeek, requestAvailability } from './matching.js';
+import { summary, groupByWeek, requestAvailability } from './matching.js';
 import { REQUEST_TEXT } from '../shared/rules.js';
 import { weekdayOf, weekStart, addDays, todayInJerusalem } from '../shared/dates.js';
 
@@ -49,9 +49,10 @@ function rideRow(label, rides, areaName, missing, mine) {
     el('div', { class: 'meta' },
       el('span', { class: 'bs' }, first.driver?.full_name ?? 'מסיע'),
       el('span', { class: 'cap mut' }, `${first.ride_time.slice(0, 5)} · ${areaName[first.area_id] ?? first.area_id} · ${seatsText(first.seats_free)}`),
-      isVerified(first.driver) || others.length ? el('div', { class: 'sub' },
-        isVerified(first.driver) ? statusChip('verified', 'shield', 'מאומת') : null,
-        others.length ? el('span', { class: 'cap mut' }, others.length === 1 ? 'ועוד אפשרות אחת' : `ועוד ${others.length} אפשרויות`) : null) : null),
+      // An open ride the child is not in yet: the chip says the child has no ride in this direction. (A green "verified" chip here read as if the child was settled.)
+      el('div', { class: 'sub' },
+        statusChip('none', 'minus', 'ללא הסעה'),
+        others.length ? el('span', { class: 'cap mut' }, others.length === 1 ? 'ועוד אפשרות אחת' : `ועוד ${others.length} אפשרויות`) : null)),
     dirChip(label));
 }
 
