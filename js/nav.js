@@ -53,9 +53,7 @@ function addSheet(me) {
     const hint = kind === 'cancel' ? 'אלה ההסעות שפתחתם. בחרו את ההסעה לביטול.' : 'אלה ההסעות שהילד שלכם רשום אליהן. בחרו את ההסעה להוצאה.';
     menu.replaceChildren(
       el('div', { class: 'menu-hd' },
-        el('div', { class: 'menu-title' },
-          el('button', { type: 'button', class: 'menu-x', 'aria-label': 'חזרה', onclick: () => { showMain(); menu.querySelector('.opt')?.focus(); } }, icon('goback', 22)),
-          el('h2', { class: 't2' }, title)),
+        el('h2', { class: 't2' }, title),
         x()),
       el('p', { class: 'bsm mut' }, hint),
       manageList(kind, me, { onChange: () => { changed = true; } }));
