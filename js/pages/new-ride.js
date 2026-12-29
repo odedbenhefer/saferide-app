@@ -4,7 +4,7 @@ import { callApi } from '../api.js';
 import { requireSession } from '../auth.js';
 import { renderShell, showLoadError } from '../shell.js';
 import { loadLists } from '../lists.js';
-import { buildReply, suggestions } from '../agent-reply.js';
+import { buildReply, suggestions, reply as ridiSays } from '../agent-reply.js';
 import { el, icon, ridi, fullDate } from '../dom.js';
 import { isPast, todayInJerusalem, weekdayOf, addDays } from '../../shared/dates.js';
 
@@ -14,6 +14,11 @@ const MAX_TEXT = 300;
 const NOT_LOADED = 'לא הצלחתי לטעון את הנתונים. נסו שוב.';
 const DAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
 const NAMES = { direction: 'כיוון', date: 'תאריך', time: 'שעה', area_id: 'אזור', seats: 'מקומות' };
+const HISTORY = 'saferide.ridi'; // the earlier conversations with Ridi, kept in this tab only (the question and the first sentence of the answer)
+const readHistory = (uid) => {
+  try { const saved = JSON.parse(sessionStorage.getItem(HISTORY) ?? 'null'); return saved?.uid === uid && Array.isArray(saved.items) ? saved.items : []; } catch { return []; }
+};
+const keepHistory = (uid, items) => { try { sessionStorage.setItem(HISTORY, JSON.stringify({ uid, items: items.slice(-20) })); } catch { /* not kept */ } };
 const COLUMNS = 'id,direction,activity_id,ride_date,ride_time,area_id,driver_child_id,seats_total,seats_free';
 
 const hebrewDate = (iso) => `יום ${DAYS[weekdayOf(iso)]}, ${fullDate(iso)}`;
@@ -45,7 +50,16 @@ function start(me, content, lists) {
         el('button', { type: 'button', class: 'menu-x', 'aria-label': 'סגירה', onclick: leave }, icon('x', 22))),
       el('div', { class: 'ask-box' }, text, askButton)),
     askNote);
-  const answers = el('div', { class: 'stack', 'aria-live': 'polite' });
+  // The conversation, like a chat: my sentence and Ridi's answer are bubbles that pile up above the text field.
+  // The earlier conversations (before this visit) wait under the form, like the sent messages of the message board.
+  const chat = el('div', { class: 'chat', 'aria-live': 'polite', 'aria-label': 'השיחה עם רידי' });
+  const mine = (words) => el('div', { class: 'bub own' }, el('span', { class: 'bt' }, words));
+  const past = readHistory(me.id);
+  const sent = [];
+  const earlier = past.length ? el('section', { class: 'stack' },
+    el('h2', { class: 'talk-sep' }, el('span', {}, 'שיחות קודמות')),
+    el('div', { class: 'talk', 'aria-label': 'שיחות קודמות, החדשה ביותר למעלה' },
+      [...past].reverse().flatMap((x) => [mine(x.q), el('div', { class: 'bub oth' }, el('span', { class: 'bn' }, 'רידי'), el('span', { class: 'bt' }, x.a))]))) : null;
   const sample = (sentence) => { text.value = sentence; askButton.classList.remove('idle'); askForm.requestSubmit(); };
   const examples = suggestions(me, lists);
   const tips = examples.length ? el('div', { class: 'sugg-row' }, examples.map((sentence) => el('button', { type: 'button', class: 'sugg', onclick: () => sample(sentence) }, sentence))) : null;
@@ -225,46 +239,66 @@ function start(me, content, lists) {
   let previous = null;
   const CONTINUES = ['question', 'find_ride', 'manage_request', 'cancel_ride', 'ride_action'];
 
-  // one sorted sentence: a ride to open fills the form, anything else is answered under the text field
-  const show = async (found) => {
+  // one sorted sentence: the answer replaces `slot` (the dots, or the earlier answer when Ridi asked something back)
+  const show = async (found, slot, question = null) => {
     askNote.textContent = '';
+    const remember = (answerText) => {
+      if (!question) return;
+      sent.push({ q: question.slice(0, MAX_TEXT), a: String(answerText ?? '').slice(0, 280) });
+      keepHistory(me.id, [...past, ...sent]);
+    };
     if (found.intent === 'create_ride' && found.allowed !== false && found.ride) {
-      answers.replaceChildren();
+      const said = 'מילאתי את פרטי ההסעה בטופס שמתחת. בדקו ואשרו.';
+      slot.replaceWith(ridiSays(said));
+      remember(said);
       fillForm(found.ride);
       return;
     }
-    let reply = null;
+    let node = null;
     try {
-      reply = await buildReply(found, { me, lists, rerun: show });
+      node = await buildReply(found, { me, lists, rerun: (next) => show(next, node) });
     } catch { /* reported below */ }
-    if (!reply) { askNote.textContent = NOT_LOADED; return; }
+    if (!node) { slot.replaceWith(ridiSays(NOT_LOADED)); return; }
     if (CONTINUES.includes(found.intent)) {
       const { intent, topic, child_name, activity_id, direction, faq_key, date } = found;
       previous = { intent, topic, child_name, activity_id, direction, faq_key, date };
     }
+    remember(node.querySelector('.bs')?.textContent);
     rideForm.hidden = true;
-    answers.replaceChildren(reply);
-    reply.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    slot.replaceWith(node);
+    node.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   };
 
   askForm.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (askButton.disabled) return; // one question at a time
     askNote.textContent = '';
-    if (!text.value.trim()) { askNote.textContent = 'כתבו לרידי מה אתם צריכים.'; return; }
+    const question = text.value.trim();
+    if (!question) { askNote.textContent = 'כתבו לרידי מה אתם צריכים.'; return; }
     askButton.disabled = true;
     askButton.classList.add('busy');
     const wait = thinking();
-    answers.replaceChildren(wait.node);
+    const bubble = mine(question);
+    chat.append(bubble, wait.node); // the text field empties, like after sending a chat message
+    text.value = '';
+    askButton.classList.add('idle');
+    bubble.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     let answer = null;
     try {
       const { data } = await client.auth.getSession();
-      answer = await callApi('/api/agent', { text: text.value, previous }, data.session?.access_token);
+      answer = await callApi('/api/agent', { text: question, previous }, data.session?.access_token);
     } catch { /* reported below */ }
     askButton.disabled = false;
     askButton.classList.remove('busy');
-    if (!answer?.ok) { wait.stop(); askNote.textContent = answer?.message ?? 'אין תשובה מהשרת. נסו שוב.'; return; }
-    await show(answer); // the bubble stays until the answer is drawn
+    if (!answer?.ok) { // nothing was sent: take the bubble back and give the sentence back to the parent
+      wait.stop();
+      bubble.remove();
+      text.value = question;
+      askButton.classList.remove('idle');
+      askNote.textContent = answer?.message ?? 'אין תשובה מהשרת. נסו שוב.';
+      return;
+    }
+    await show(answer, wait.node, question); // the dots stay until the answer is drawn
     wait.stop();
   });
 
@@ -328,13 +362,18 @@ function start(me, content, lists) {
       content.append(el('section', { class: 'card' }, el('p', { class: 'mut' }, 'עוד לא מורשים להסיע. מנהל החוג צריך לאשר את הרישיון, הביטוח ובדיקת הרקע.')));
       return;
     }
-    rideForm.querySelector('h2').textContent = 'פרטי ההסעה';
+    const heading = rideForm.querySelector('h2');
+    heading.textContent = 'פרטי ההסעה';
+    // the X, like on Ridi's screen: closes the screen and returns to the one the user came from
+    const top = el('div', { class: 'ask-hd' });
+    heading.before(top);
+    top.append(heading, el('button', { type: 'button', class: 'menu-x', 'aria-label': 'סגירה', onclick: leave }, icon('x', 22)));
     rideForm.hidden = false;
     activity.value = me.activity_id && activities.some((a) => a.id === me.activity_id) ? me.activity_id : activities[0]?.id;
     refresh();
     content.append(rideForm);
   } else {
-    content.append(askForm, ...(tips ? [tips] : []), answers, rideForm);
+    content.append(chat, askForm, ...(tips ? [tips] : []), rideForm, ...(earlier ? [earlier] : []));
   }
 
   // opened from a card that has no ride yet: the activity and the date arrive filled in

@@ -27,7 +27,7 @@ function childCards(children, { activities, activityName, areaName }, addresses 
     })));
 }
 
-const HISTORY_STATUS = { cancelled: ['no', 'x', 'בוטלה'], completed: ['ok', 'check', 'הושלמה'], open: ['none', 'minus', 'עברה'], full: ['none', 'minus', 'עברה'] };
+const HISTORY_STATUS = { cancelled: ['none', 'ban', 'בוטלה'], completed: ['ok', 'check', 'הושלמה'], open: ['none', 'minus', 'עברה'], full: ['none', 'minus', 'עברה'] };
 
 // Rides I drove that are over: cancelled, completed, or from a past week (M7). Newest first.
 async function historySection(me, { activityName }) {

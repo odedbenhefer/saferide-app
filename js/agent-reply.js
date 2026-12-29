@@ -29,7 +29,7 @@ const rideMatches = (ride, a, now) => inFrame(ride.ride_date, a, now) && (!a.act
   && (!a.direction || ride.direction === a.direction);
 
 // One answer: Ridi's face, a sentence, and what goes under it.
-const reply = (text, ...under) => el('section', { class: 'card reply', role: 'status' },
+export const reply = (text, ...under) => el('section', { class: 'card reply', role: 'status' },
   el('span', { class: 'ridi ridi-mini', 'aria-hidden': 'true' }, ridi(30)),
   el('div', { class: 'reply-body' }, el('p', { class: 'bs' }, text), ...under.filter(Boolean)));
 
