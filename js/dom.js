@@ -95,10 +95,14 @@ export function tabs(items, startId, onChange) {
     panel.replaceChildren(items.find((item) => item.id === id).render());
     onChange?.(id);
   };
-  // choosing a tab starts it from the top of the page, not from where the other tab was scrolled to (the first draw leaves the page alone)
+  // choosing a tab starts it from its first line, not from where the other tab was scrolled to (the first draw leaves the page alone).
+  // A page that was scrolled goes to the place where the header is fully collapsed (--hrange), so the content starts right under it
+  // and the title, the tabs and the first card are in view. A page at the very top stays at the top.
   const show = (id) => {
+    const scrolled = window.scrollY > 0;
     draw(id);
-    window.scrollTo(0, 0);
+    const range = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hrange')) || 0;
+    window.scrollTo(0, scrolled ? range : 0);
   };
   for (const item of items) {
     bar.append(el('button', { type: 'button', role: 'tab', class: 'tab', 'data-id': item.id, onclick: () => show(item.id) },
