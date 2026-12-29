@@ -99,7 +99,7 @@ try {
       shown = id;
       current = id;
       seen();
-      setBell(fresh.alerts, fresh.talk);
+      setBell(fresh.alerts + fresh.talk);
     });
     content.replaceChildren(view.node);
   };

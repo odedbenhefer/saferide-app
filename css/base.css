@@ -524,7 +524,3 @@ button.opt { font: inherit; text-align: start; cursor: pointer; }
 .chat { display: flex; flex-direction: column; gap: var(--space-3); }
 .chat:empty { display: none; }
 .chat .reply { align-self: flex-start; max-width: 94%; border-end-start-radius: 6px; }
-
-/* two circles over the bell: red (right) = notifications, pink (left) = messages of the shared board */
-.bnav-badge.alert { background: #D62839; color: #fff; }
-.bnav-badge.board { right: auto; left: -11px; background: var(--ridi); color: var(--brand-header); }

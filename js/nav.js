@@ -67,11 +67,10 @@ function addSheet(me) {
   return [fab, sheet];
 }
 
-// The circles on the bell (the manager: on messages): how many things are new. The last number shows at once, the real one arrives a moment later.
+// The badge on the bell (the manager: on messages): how many things are new. The last number shows at once, the real one arrives a moment later.
 function addBadge(me, item, link, waitingLink = null) {
-  const alertBadge = me.role === 'admin' ? null : el('span', { class: 'bnav-badge alert', hidden: true, 'aria-hidden': 'true' });
-  const boardBadge = el('span', { class: 'bnav-badge board', hidden: true, 'aria-hidden': 'true' });
-  link.querySelector('.bnav-ic').append(...[alertBadge, boardBadge].filter(Boolean));
+  const badge = el('span', { class: 'bnav-badge', hidden: true, 'aria-hidden': 'true' });
+  link.querySelector('.bnav-ic').append(badge);
   // the yellow circle on ride management: requests that wait for this driver's approval this week
   const dot = el('span', { class: 'bnav-badge wait', hidden: true, 'aria-hidden': 'true' });
   waitingLink?.querySelector('.bnav-ic').append(dot);
@@ -82,30 +81,22 @@ function addBadge(me, item, link, waitingLink = null) {
     if (count) waitingLink.setAttribute('aria-label', `ניהול הסעות, ${count === 1 ? 'דבר אחד ממתין' : `${count} דברים ממתינים`} לאישור השבוע${detail}`); else waitingLink?.removeAttribute('aria-label');
   };
   const cache = 'saferide.badge';
-  const put = (circle, count) => {
-    if (!circle) return;
-    circle.hidden = !count;
-    circle.textContent = count > 9 ? '9+' : String(count);
-  };
-  // two circles over the bell: red (right) = notifications, pink (left) = messages of the shared board. The manager has only the pink one.
-  const show = ({ alerts = 0, board = 0 }) => {
-    put(alertBadge, alerts);
-    put(boardBadge, board);
-    const parts = [alerts ? `${alerts} התראות` : null, board ? `${board} הודעות בלוח` : null].filter(Boolean);
-    if (parts.length) link.setAttribute('aria-label', `${item.label}, ${parts.join(', ')}`); else link.removeAttribute('aria-label');
+  const show = (total) => {
+    badge.hidden = !total;
+    badge.textContent = total > 9 ? '9+' : String(total);
+    if (total) link.setAttribute('aria-label', `${item.label}, ${total} חדשות`); else link.removeAttribute('aria-label');
   };
   try {
     const last = JSON.parse(sessionStorage.getItem(cache) ?? 'null');
-    if (last?.uid === me.id) { show({ alerts: last.alerts ?? 0, board: last.board ?? 0 }); if (waitingLink) showWaiting(last.week ?? 0); }
+    if (last?.uid === me.id) { show(last.total); if (waitingLink) showWaiting(last.week ?? 0); }
   } catch { /* no cached number */ }
   const refresh = async () => {
     try {
-      const { alerts, board, week, weekAsDriver, weekForChildren } = await countNew(me);
+      const { total, week, weekAsDriver, weekForChildren } = await countNew(me);
       detail = `: ${weekAsDriver} אצלך כמסיע, ${weekForChildren} אצל מסיעים אחרים`;
-      if (!bell.locked) show({ alerts, board });
+      if (!bell.locked) show(total);
       if (waitingLink) showWaiting(week);
-      const kept = bell.locked ? JSON.parse(sessionStorage.getItem(cache) ?? '{}') : { alerts, board };
-      sessionStorage.setItem(cache, JSON.stringify({ uid: me.id, alerts: kept.alerts ?? 0, board: kept.board ?? 0, week }));
+      sessionStorage.setItem(cache, JSON.stringify({ uid: me.id, total: bell.locked ? (JSON.parse(sessionStorage.getItem(cache) ?? '{}').total ?? total) : total, week }));
     } catch { /* the badge keeps what it shows */ }
   };
   refresh();
