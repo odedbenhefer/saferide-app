@@ -3,6 +3,8 @@ import { client } from './supabase.js';
 import { holdSplash } from './splash.js';
 import { showEarlyNav } from './early-nav.js';
 
+// set after a successful check: the next page draws the bottom bar at once instead of waiting for the check
+const SIGNED_IN = 'saferide.in';
 const PAGES = { admin: 'admin.html', child: 'child.html', parent: 'home.html' };
 // phone is not readable from the browser, so the columns are listed one by one.
 export const PARENT_COLUMNS = 'id,full_name,photo_path,activity_id,role,child_refs,can_drive,license_status,insurance_status,background_status,verified_at,children';
@@ -27,12 +29,14 @@ export async function signOut() {
   sessionStorage.removeItem('saferide.child');
   sessionStorage.removeItem('saferide.photos');
   sessionStorage.removeItem('saferide.badge');
+  sessionStorage.removeItem(SIGNED_IN);
   await client.auth.signOut();
   await go('index.html');
 }
 
 // Every page except the sign-in page starts here.
 export async function requireSession(role) {
+  if (sessionStorage.getItem(SIGNED_IN)) showEarlyNav(role);
   const user = await currentUser();
   if (!user) return go('index.html');
   const me = await loadMe(user.id);
@@ -41,7 +45,8 @@ export async function requireSession(role) {
     return go('index.html?setup=1');
   }
   if (me.role !== role) return go(PAGES[me.role]);
-  showEarlyNav(role); // signed in and in the right place: the bar shows while the page's data loads
+  sessionStorage.setItem(SIGNED_IN, '1');
+  showEarlyNav(role); // first page of a visit: the bar shows once the check passed
   await holdSplash();
   return me;
 }

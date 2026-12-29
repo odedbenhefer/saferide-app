@@ -9,7 +9,7 @@ const ACTIVE = {
 };
 
 export function showEarlyNav(role) {
-  if (role !== 'parent' && role !== 'admin') return;
+  if ((role !== 'parent' && role !== 'admin') || document.querySelector('.bnav-early')) return;
   const file = location.pathname.split('/').pop() || 'index.html';
   const links = navLinks(role === 'admin' ? ADMIN_ITEMS : PARENT_ITEMS, ACTIVE[file]);
   // the numbers on the bell and on ride management that the last page showed
