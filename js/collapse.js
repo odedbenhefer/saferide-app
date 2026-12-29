@@ -36,6 +36,7 @@ export function collapseHeader(header) {
     range = Math.max(1, expanded - collapsed);
     spacer.style.height = `${expanded}px`;
     document.documentElement.style.setProperty('--hcol', `${collapsed}px`);
+    document.documentElement.style.setProperty('--hrange', `${range}px`); // the scroll at which the header is fully collapsed: the content starts right under it
     update();
   };
 
