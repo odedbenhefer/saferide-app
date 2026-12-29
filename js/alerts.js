@@ -104,4 +104,4 @@ export async function countBoard(me) {
 // On the notifications screen the bell shows the numbers of its two tabs (what is on the screen), not the unread count that falls as soon as a tab opens.
 export const bell = { locked: false };
 export const BELL_SET = 'saferide:bell';
-export const setBell = (total) => window.dispatchEvent(new CustomEvent(BELL_SET, { detail: total }));
+export const setBell = (alerts, board) => window.dispatchEvent(new CustomEvent(BELL_SET, { detail: { alerts, board } }));
