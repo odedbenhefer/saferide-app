@@ -86,7 +86,7 @@ export function icon(name, size = 24) {
 export function tabs(items, startId, onChange) {
   const panel = el('div', { class: 'tab-panel', role: 'tabpanel' });
   const bar = el('div', { class: 'tabs', role: 'tablist' });
-  const show = (id) => {
+  const draw = (id) => {
     for (const button of bar.children) {
       const on = button.dataset.id === id;
       button.setAttribute('aria-selected', String(on));
@@ -95,11 +95,16 @@ export function tabs(items, startId, onChange) {
     panel.replaceChildren(items.find((item) => item.id === id).render());
     onChange?.(id);
   };
+  // choosing a tab starts it from the top of the page, not from where the other tab was scrolled to (the first draw leaves the page alone)
+  const show = (id) => {
+    draw(id);
+    window.scrollTo(0, 0);
+  };
   for (const item of items) {
     bar.append(el('button', { type: 'button', role: 'tab', class: 'tab', 'data-id': item.id, onclick: () => show(item.id) },
       item.label, item.badge ? el('span', { class: 'badge' }, String(item.badge)) : null));
   }
-  show(startId);
+  draw(startId);
   return { node: el('div', {}, bar, panel), show };
 }
 
