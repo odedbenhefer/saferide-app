@@ -5,6 +5,8 @@
   font-display: swap;
 }
 * { box-sizing: border-box; }
+/* the room for the desktop scrollbar is always kept, so the page does not slide sideways when a screen with a scrollbar replaces the loading screen */
+html { scrollbar-gutter: stable; }
 body { margin: 0; background: var(--ground); color: var(--ink); font: 400 16px/24px var(--sans); }
 button, input { font-family: inherit; color: inherit; }
 h1, h2, h3, h4, p { margin: 0; }
