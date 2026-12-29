@@ -5,7 +5,6 @@
 const LIFT = 32;
 const BIG = 78; // Ridi's size at the top of the page
 const RAISE = 20; // and how far above the lower edge it floats
-const RIDI_RANGE = 0.25; // Ridi is in its small place after this part of the header's way (about 40px of scrolling)
 const clamp = (value) => Math.min(1, Math.max(0, value));
 
 export function collapseHeader(header) {
@@ -45,18 +44,16 @@ export function collapseHeader(header) {
     header.style.setProperty('--p', String(p));
     if (!ridiRow) return;
     // Ridi: from the big face on the lower edge of the header to a small one next to the profile button
-    // Ridi moves faster than the header (r), so that a small scroll never leaves it half way
-    const r = clamp(p / RIDI_RANGE);
-    const size = BIG - 38 * r;
+    const size = BIG - 38 * p;
     const now = expanded - range * p + LIFT;
     ridiRow.style.width = `${size}px`;
     ridiRow.style.height = `${size}px`;
-    ridiRow.style.left = `${32 + 40 * r}px`; // 32px from the edge at the top, next to the profile button when collapsed
+    ridiRow.style.left = `${32 + 40 * p}px`; // 32px from the edge at the top, next to the profile button when collapsed
     ridiRow.style.bottom = 'auto';
-    ridiRow.style.top = `${(1 - r) * (now - BIG - RAISE) + r * (12 + (44 - size) / 2)}px`;
+    ridiRow.style.top = `${(1 - p) * (now - BIG - RAISE) + p * (12 + (44 - size) / 2)}px`;
     if (bubble) {
-      bubble.style.opacity = String(Math.max(0, 1 - r * 2.5)); // the bubble belongs to Ridi, so it goes with it
-      bubble.style.visibility = r > 0.4 ? 'hidden' : 'visible';
+      bubble.style.opacity = String(Math.max(0, 1 - p * 4));
+      bubble.style.visibility = p > 0.25 ? 'hidden' : 'visible';
     }
   };
 
