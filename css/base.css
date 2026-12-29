@@ -532,3 +532,7 @@ html:has(.sheet-bk:not([hidden])), html:has(.sheet-bk:not([hidden])) body { over
 /* The app is for phones: a sheet scrolls without a visible scrollbar (desktop browsers draw one). Scrolling itself stays on. The page's own scrollbar-gutter is not touched. */
 .menu { scrollbar-width: none; -ms-overflow-style: none; }
 .menu::-webkit-scrollbar { display: none; width: 0; height: 0; }
+
+/* The chat with Ridi: the title row (Ridi's face and "I am Ridi...") stays under the collapsed header while the bubbles scroll beneath it.
+   It has a full background, and it sits below the header (15), the bottom bar (10) and the sheets (20). */
+.pgttl-fix { position: sticky; top: var(--hcol, 0px); z-index: 9; background: var(--sheet); margin: -10px calc(-1 * var(--space-4)) 0; padding: 10px var(--space-4) var(--space-4); }
