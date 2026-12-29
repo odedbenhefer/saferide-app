@@ -519,3 +519,8 @@ button.opt { font: inherit; text-align: start; cursor: pointer; }
 .btn.primary { background: var(--brand-ride); color: var(--brand-header); box-shadow: 0 6px 14px rgba(143, 174, 255, .45); }
 .btn.primary:hover { background: #9BB8FF; }
 .btn.primary:disabled { background: var(--none-bg); color: var(--none-fg); box-shadow: none; }
+
+/* Ridi's screen as a chat: my sentence and the answer are bubbles above the text field, the earlier conversations wait under the form */
+.chat { display: flex; flex-direction: column; gap: var(--space-3); }
+.chat:empty { display: none; }
+.chat .reply { align-self: flex-start; max-width: 94%; border-end-start-radius: 6px; }
