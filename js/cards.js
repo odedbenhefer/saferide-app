@@ -49,9 +49,9 @@ function rideRow(label, rides, areaName, missing, mine) {
     el('div', { class: 'meta' },
       el('span', { class: 'bs' }, first.driver?.full_name ?? 'מסיע'),
       el('span', { class: 'cap mut' }, `${first.ride_time.slice(0, 5)} · ${areaName[first.area_id] ?? first.area_id} · ${seatsText(first.seats_free)}`),
-      // An open ride the child is not in yet: the chip says the child has no ride in this direction. (A green "verified" chip here read as if the child was settled.)
+      // An open ride the child is not in yet: the red chip says the child has no ride in this direction (a state the parent must notice). (A green "verified" chip here read as if the child was settled.)
       el('div', { class: 'sub' },
-        statusChip('none', 'minus', 'ללא הסעה'),
+        statusChip('no', 'minus', 'ללא הסעה'),
         others.length ? el('span', { class: 'cap mut' }, others.length === 1 ? 'ועוד אפשרות אחת' : `ועוד ${others.length} אפשרויות`) : null)),
     dirChip(label));
 }
