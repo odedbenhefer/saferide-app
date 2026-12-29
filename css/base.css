@@ -528,3 +528,7 @@ button.opt { font: inherit; text-align: start; cursor: pointer; }
 /* A sheet (the + menu, the profile menu, the time picker) is open: the page under it does not scroll. The scrollbar room stays (scrollbar-gutter), so nothing moves. */
 html:has(.sheet-bk:not([hidden])), html:has(.sheet-bk:not([hidden])) body { overflow: hidden; }
 .sheet-bk, .menu { overscroll-behavior: contain; }
+
+/* The app is for phones: a sheet scrolls without a visible scrollbar (desktop browsers draw one). Scrolling itself stays on. The page's own scrollbar-gutter is not touched. */
+.menu { scrollbar-width: none; -ms-overflow-style: none; }
+.menu::-webkit-scrollbar { display: none; width: 0; height: 0; }
