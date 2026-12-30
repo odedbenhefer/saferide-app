@@ -44,6 +44,7 @@ const END_MESSAGES = {
   cancel: 'ההסעה בוטלה. הבקשות שלה בוטלו, והמקומות בכיוון השני שוחררו.',
   complete: 'ההסעה סומנה כהושלמה.',
   report_arrival: 'דווח שהגענו בבטחה. ההורים רואים את זה.',
+  finish: 'דווח שהגענו בבטחה, וההסעה סומנה כהושלמה. ההורים רואים את זה.',
 };
 
 // cancel, complete and report_arrival of one ride (M7). onResult is called like for a decision.
@@ -64,14 +65,17 @@ async function endAction(action, ride, buttons, onResult) {
 // The buttons that end a ride: "arrived safely" during the ride day, "complete" after the ride time, and "cancel" while it is open or full.
 // Cancelling asks first, in a dialog.
 // only: 'arrival', 'complete' or 'cancel' shows that button alone (used by Ridi).
+// On the card (only = null) there is one finishing button, never two: on the ride day it is the green "arrived safely", which also marks a
+// live ride as completed (the same as "the trip is over" on the trip screen); after that day it is "complete", the only way left to close the ride.
 export function rideActions(ride, { onResult, now = new Date(), only = null }) {
   const live = ride.status === 'open' || ride.status === 'full';
   const buttons = [];
   const all = () => buttons;
   const want = (kind) => !only || only === kind;
-  const arrival = want('arrival') && ride.status !== 'cancelled' && reportWindow(ride, now) === 'open'
-    ? el('button', { type: 'button', class: 'btn success block', onclick: () => endAction('report_arrival', ride, all(), onResult) }, icon('shield'), 'הגענו בבטחה') : null;
-  const complete = want('complete') && live && isPast(ride.ride_date, ride.ride_time.slice(0, 5), now)
+  const arrivalOpen = ride.status !== 'cancelled' && reportWindow(ride, now) === 'open';
+  const arrival = want('arrival') && arrivalOpen
+    ? el('button', { type: 'button', class: 'btn success block', onclick: () => endAction(!only && live ? 'finish' : 'report_arrival', ride, all(), onResult) }, icon('shield'), 'הגענו בבטחה') : null;
+  const complete = want('complete') && live && isPast(ride.ride_date, ride.ride_time.slice(0, 5), now) && (only || !arrivalOpen)
     ? el('button', { type: 'button', class: 'btn aqua block', onclick: () => endAction('complete', ride, all(), onResult) }, icon('flag'), 'סימון כהושלמה') : null;
   const dialog = live && want('cancel') ? el('dialog', { class: 'confirm', 'aria-labelledby': `cancel-t-${ride.id}` },
     el('h3', { class: 't3', id: `cancel-t-${ride.id}` }, 'לבטל את ההסעה?'),
