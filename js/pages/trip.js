@@ -58,6 +58,8 @@ try {
       const { ride, children, own_child: ownChild } = answer;
       // opening the trip screen is starting the trip: the card's "arrived safely" turns green (the key is the one js/driver.js reads; no import, so a cached older driver.js cannot break this page)
       try { localStorage.setItem(`saferide.trip.${ride.id}`, '1'); } catch { /* private mode */ }
+      // the floating "back to the trip" button of the bottom bar reads this (js/nav.js); it goes away when the trip is over
+      try { localStorage.setItem('saferide.trip.active', JSON.stringify({ id: ride.id, date: ride.ride_date })); } catch { /* private mode */ }
       const out = ride.direction === 'to';
       const message = el('p', { role: 'status' });
       const done = el('section', { class: 'card', hidden: true },
@@ -76,6 +78,7 @@ try {
             const result = await call('finish');
             if (result.ok) {
               finish.parentElement.hidden = true;
+              try { localStorage.removeItem('saferide.trip.active'); } catch { /* private mode */ }
               message.textContent = '';
               done.hidden = false;
               done.scrollIntoView({ block: 'center' });
