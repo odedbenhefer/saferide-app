@@ -57,15 +57,17 @@ export function createBoard({ me, lists }) {
     chosen = ids.includes(chosen) ? chosen : ids[0];
     activityChoices.style.gridTemplateColumns = `repeat(${Math.min(ids.length, 3) || 1}, 1fr)`;
     activityChoices.replaceChildren(...ids.map((id) => el('button', { type: 'button', class: 'choice', 'aria-pressed': String(id === chosen),
-      onclick: () => { chosen = id; drawForm(); } }, lists.activityName[id] ?? id)));
+      onclick: () => { chosen = id; drawForm(); drawList(); } }, lists.activityName[id] ?? id)));
     const child = isAdmin ? null : visibleEntries(me.children).find((c) => c.activity_id === chosen);
     childLine.textContent = child ? `הילד שיופיע בהודעה: ${child.name}` : '';
   };
   const drawList = () => {
-    const shown = messages.filter((m) => relevant(m, me));
+    // two filters work together: the child chosen in the header (what this parent may see), and the activity chosen above the text field (only that activity's messages)
+    const mine = messages.filter((m) => relevant(m, me));
+    const shown = chosen ? mine.filter((m) => m.activity_id === chosen) : mine;
     list.replaceChildren(...(failed ? [el('p', { class: 'err', role: 'alert' }, 'לא הצלחנו לטעון את ההודעות.')]
       : shown.length ? shown.map((m) => bubble(m, me, lists))
-        : [el('p', { class: 'mut empty-msg' }, 'עוד אין הודעות. תהיו הראשונים לכתוב.')]));
+        : [el('p', { class: 'mut empty-msg' }, mine.length ? 'אין הודעות בחוג הזה.' : 'עוד אין הודעות. תהיו הראשונים לכתוב.')]));
   };
   const load = async () => {
     try {
