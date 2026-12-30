@@ -126,7 +126,7 @@ async function addTripFab(me, bar) {
     } catch { /* cannot tell now: the button stays, the trip screen says if there is a problem */ }
   }
   bar.append(el('a', { class: 'trip-fab', href: `trip.html?ride=${encodeURIComponent(active.id)}`, 'aria-label': 'חזרה לנסיעה הפתוחה' },
-    icon('car', 28), el('span', { class: 'trip-fab-dot', 'aria-hidden': 'true' })));
+    icon('car-side', 26), el('span', { class: 'trip-fab-dot', 'aria-hidden': 'true' })));
   document.querySelector('.app')?.classList.add('has-trip-fab');
 }
 
