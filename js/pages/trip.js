@@ -43,7 +43,9 @@ function childCard(child, { out, areaName }) {
 try {
   const [me, lists] = await Promise.all([requireSession('parent'), loadLists()]);
   const content = renderShell({ name: me.full_name, role: me.can_drive ? 'הורה מסיע' : 'הורה', tone: 'sky', title: 'הנסיעה', me, nav: 'rides',
-    back: { href: 'my-ride.html', label: 'חזרה להסעות' } });
+    back: { href: 'my-ride.html', label: 'חזרה' } });
+  // only "back" and the arrow show; a screen reader still hears where it goes
+  document.querySelector('a.back')?.setAttribute('aria-label', 'חזרה להסעות');
   if (!rideId) {
     content.append(el('p', { class: 'err', role: 'alert' }, 'לא נבחרה הסעה. חזרו להסעות ובחרו הסעה.'));
   } else {
