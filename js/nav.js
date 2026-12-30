@@ -2,6 +2,7 @@
 import { el, icon } from './dom.js';
 import { countNew, CHANGED, bell, BELL_SET } from './alerts.js';
 import { manageList } from './manage.js';
+import { client } from './supabase.js';
 
 const PARENT_ITEMS = [
   { id: 'home', label: 'בית', href: 'home.html', icon: 'home' },
@@ -104,6 +105,31 @@ function addBadge(me, item, link, waitingLink = null) {
   setInterval(() => { if (!document.hidden) refresh(); }, 60000);
 }
 
+// The way back to an open trip. js/pages/trip.js writes this key when the trip screen opens and removes it when the trip is over (the same device, like the "trip started" mark of the card).
+const TRIP_ACTIVE = 'saferide.trip.active';
+
+// A round button above the bottom bar, on the side opposite the "+": shown on every screen with the bar while a trip that started today is not over.
+async function addTripFab(me, bar) {
+  if (me.role === 'admin' || location.pathname.endsWith('trip.html')) return;
+  let active = null;
+  try { active = JSON.parse(localStorage.getItem(TRIP_ACTIVE) ?? 'null'); } catch { /* nothing stored */ }
+  if (!active?.id) return;
+  const forget = () => { try { localStorage.removeItem(TRIP_ACTIVE); } catch { /* private mode */ } };
+  // the Jerusalem date, as in shared/dates.js (not imported: this file must not depend on a newer copy of another file)
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' });
+  if (active.date !== today) { forget(); return; }
+  if (client) {
+    try {
+      // a ride that was completed or cancelled since (on the card, by the manager) has no open trip
+      const { data, error } = await client.from('rides').select('status').eq('id', active.id).maybeSingle();
+      if (!error && (!data || (data.status !== 'open' && data.status !== 'full'))) { forget(); return; }
+    } catch { /* cannot tell now: the button stays, the trip screen says if there is a problem */ }
+  }
+  bar.append(el('a', { class: 'trip-fab', href: `trip.html?ride=${encodeURIComponent(active.id)}`, 'aria-label': 'חזרה לנסיעה הפתוחה' },
+    icon('car', 28), el('span', { class: 'trip-fab-dot', 'aria-hidden': 'true' })));
+  document.querySelector('.app')?.classList.add('has-trip-fab');
+}
+
 export function mountNav(active, me) {
   const items = me.role === 'admin' ? ADMIN_ITEMS : PARENT_ITEMS;
   const [fab, sheet] = addSheet(me);
@@ -112,6 +138,7 @@ export function mountNav(active, me) {
   const bar = el('nav', { class: 'bnav', 'aria-label': 'ניווט ראשי' }, el('div', { class: 'bnav-in' }, links), fab);
   document.querySelector('.app').append(bar, sheet);
   document.querySelector('.app').classList.add('has-nav');
+  addTripFab(me, bar);
   const watched = me.role === 'admin' ? 'msgs' : 'notifs';
   const index = items.findIndex((item) => item.id === watched);
   const ridesIndex = me.role === 'admin' ? -1 : items.findIndex((item) => item.id === 'rides');
