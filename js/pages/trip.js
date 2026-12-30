@@ -26,7 +26,7 @@ function childCard(child, { out, areaName }) {
   const phone = child.phone
     ? el('a', { class: 'btn secondary sm trip-call', href: telHref(child.phone), dir: 'ltr' }, icon('phone', 16), child.phone)
     : el('span', { class: 'bsm mut' }, 'אין מספר טלפון');
-  return el('section', { class: 'card trip-kid' },
+  return el('div', { class: 'trip-kid' },
     el('div', { class: 'row' }, el('span', { class: 'av blush big', 'aria-hidden': 'true' }, child.name.charAt(0)),
       el('div', { class: 'grow' }, el('h2', { class: 't3' }, child.name),
         child.arrived_at ? statusChip('ok', 'check', 'הגיע בבטחה') : null)),
@@ -57,7 +57,7 @@ try {
       const done = el('section', { class: 'card', hidden: true },
         el('p', { class: 'notice ok' }, 'הנסיעה הסתיימה. הילדים וההורים שלהם רואים שהגענו בבטחה.'),
         el('a', { class: 'btn primary block', href: 'my-ride.html' }, icon('goback', 18), 'חזרה להסעות'));
-      const finish = el('button', { type: 'button', class: 'btn success block', onclick: () => dialog.showModal() }, icon('shield'), 'הנסיעה הסתיימה');
+      const finish = el('button', { type: 'button', class: 'btn success block', onclick: () => dialog.showModal() }, icon('shield'), 'הגענו בבטחה');
       const dialog = el('dialog', { class: 'confirm', 'aria-labelledby': 'trip-end-t' },
         el('h3', { class: 't3', id: 'trip-end-t' }, 'לסיים את הנסיעה?'),
         el('p', {}, 'הילדים וההורים שלהם יראו שהנסיעה הסתיימה בהצלחה, וההסעה תסומן כהושלמה.'),
@@ -81,17 +81,18 @@ try {
           } }, 'כן, הנסיעה הסתיימה'),
           el('button', { type: 'button', class: 'btn secondary', onclick: () => dialog.close() }, 'עוד לא')));
       const count = children.length + (ownChild ? 1 : 0);
+      const empty = children.length || ownChild ? null : el('div', { class: 'trip-kid' }, el('p', { class: 'mut' }, 'עוד לא אושרו ילדים להסעה הזאת.'));
       content.append(...[
-        el('section', { class: 'card' },
+        el('section', { class: 'card trip-one' },
           el('div', { class: 'act-top' }, el('div', { class: 'actic', 'aria-hidden': 'true' }, icon(ACTIVITY_ICON[ride.activity_id] ?? 'ball', 26)),
             el('div', { class: 'grow' }, el('h2', { class: 't3' }, `חוג ${lists.activityName[ride.activity_id] ?? ride.activity_id}`),
               el('div', { class: 'bsm mut' }, `יום ${hebrewDay(weekdayOf(ride.ride_date))}, ${shortDate(ride.ride_date)} · ${ride.ride_time.slice(0, 5)}`)),
             dirChip(out ? 'הלוך' : 'חזור')),
-          el('p', { class: 'bsm mut' }, `${out ? 'איסוף' : 'הורדה'}: ${lists.areaName[ride.area_id] ?? ride.area_id} · ${count === 0 ? 'אין ילדים בנסיעה' : count === 1 ? 'ילד אחד בנסיעה' : `${count} ילדים בנסיעה`}`)),
-        ownChild ? el('section', { class: 'card' }, el('div', { class: 'row' }, el('span', { class: 'av blush', 'aria-hidden': 'true' }, ownChild.charAt(0)),
-          el('div', { class: 'grow' }, el('div', { class: 'bs' }, ownChild), el('div', { class: 'cap mut' }, 'הילד שלכם, כבר ברכב')))) : null,
-        ...children.map((child) => childCard(child, { out, areaName: lists.areaName })),
-        children.length || ownChild ? null : el('section', { class: 'card' }, el('p', { class: 'mut' }, 'עוד לא אושרו ילדים להסעה הזאת.')),
+          el('p', { class: 'bsm mut' }, `${out ? 'איסוף' : 'הורדה'}: ${lists.areaName[ride.area_id] ?? ride.area_id} · ${count === 0 ? 'אין ילדים בנסיעה' : count === 1 ? 'ילד אחד בנסיעה' : `${count} ילדים בנסיעה`}`),
+          ownChild ? el('div', { class: 'trip-kid' }, el('div', { class: 'row' }, el('span', { class: 'av blush', 'aria-hidden': 'true' }, ownChild.charAt(0)),
+            el('div', { class: 'grow' }, el('div', { class: 'bs' }, ownChild), el('div', { class: 'cap mut' }, 'הילד שלכם, כבר ברכב')))) : null,
+          ...children.map((child) => childCard(child, { out, areaName: lists.areaName })),
+          empty),
         finish, message, done, dialog].filter(Boolean));
     }
   }
