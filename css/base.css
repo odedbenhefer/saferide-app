@@ -426,7 +426,9 @@ button.opt { font: inherit; text-align: start; cursor: pointer; }
 /* the trip screen of the driver */
 .trip-one { gap: 0; }
 .trip-one > * + * { margin-top: var(--space-3); }
-.trip-one > .trip-kid { padding-top: var(--space-3); border-top: 1px solid var(--line); }
+.trip-one > .trip-kid, .trip-one > .trip-end { padding-top: var(--space-3); border-top: 1px solid var(--line); }
+.trip-end > p:empty { display: none; }
+.trip-end > p { margin-top: var(--space-2); }
 .trip-kid { display: flex; flex-direction: column; gap: var(--space-3); }
 .trip-line { display: flex; align-items: flex-start; gap: var(--space-3); }
 .trip-line > .ic { margin-top: 3px; color: var(--ink-muted); flex: none; }
