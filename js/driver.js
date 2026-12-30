@@ -178,9 +178,9 @@ export function driverRideCard(ride, { lists, me, requests, people, onResult }) 
       ...approved.map((q) => kid(people.child[q.child_id] ?? 'ילד', [otherChip(q, d)]))) : null,
     waiting.length ? el('div', { class: 'stack' }, el('h4', { class: 'sec-t' }, `בקשות ממתינות (${waiting.length})`),
       ...waiting.map((q) => pendingBlock(q, ride, { lists, people, onResult }))) : null,
-    // on the day of the ride: the trip screen with the children to pick up
-    ride.ride_date === todayInJerusalem() && (ride.status === 'open' || ride.status === 'full')
-      ? el('a', { class: 'btn primary block', href: `trip.html?ride=${encodeURIComponent(ride.id)}`, onclick: () => { markTripStarted(ride.id); coverWithSplash(); } }, icon('car'), 'התחל נסיעה') : null,
+    // on the day of the ride: the trip screen with the children to pick up. Once the trip started (on this device) only "arrived safely" is left; the floating button of the bottom bar leads back to the trip screen
+    ride.ride_date === todayInJerusalem() && (ride.status === 'open' || ride.status === 'full') && !tripStarted(ride.id)
+      ? el('a', { class: 'btn primary block', href: `trip.html?ride=${encodeURIComponent(ride.id)}`, onclick: (event) => { markTripStarted(ride.id); coverWithSplash(); event.currentTarget.hidden = true; } }, icon('car'), 'התחל נסיעה') : null,
     rideActions(ride, { onResult })],
   });
 }
