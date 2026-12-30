@@ -45,7 +45,11 @@ try {
   if (!rideId) {
     content.append(el('p', { class: 'err', role: 'alert' }, 'לא נבחרה הסעה. חזרו להסעות ובחרו הסעה.'));
   } else {
+    // the screen is not empty while the server answers: a card with the same dots as the loading screen
+    const loading = el('section', { class: 'card trip-loading', role: 'status' }, el('p', { class: 'bs' }, 'טוענים את הנסיעה…'), el('div', { class: 'trip-dots', 'aria-hidden': 'true' }, el('i'), el('i'), el('i')));
+    content.append(loading);
     const answer = await call('trip');
+    loading.remove();
     if (!answer.ok) {
       content.append(el('p', { class: 'notice err', role: 'alert' }, answer.message ?? 'לא הצלחנו לטעון את הנסיעה.'));
     } else {
