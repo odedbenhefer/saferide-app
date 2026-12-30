@@ -44,6 +44,18 @@ async function decide(action, request, d, buttons, onResult) {
 // cannot be pressed. There is no field for it in the database; a driver who starts on one device and finishes on another sees the green button after opening the trip there.
 const tripKey = (rideId) => `saferide.trip.${rideId}`;
 const tripStarted = (rideId) => { try { return localStorage.getItem(tripKey(rideId)) === '1'; } catch { return false; } };
+// The tap on "start trip": the loading screen covers the card at once, while the browser fetches the next page, which opens with the same screen.
+function coverWithSplash() {
+  const node = el('div', { class: 'splash', role: 'status' },
+    el('img', { class: 'splash-ridi', src: 'assets/ridi.svg', alt: '', width: 120, height: 120 }),
+    el('div', { class: 'splash-word', dir: 'ltr' }, el('span', { class: 'safe' }, 'Safe'), el('span', { class: 'ride' }, 'Ride')),
+    el('p', { class: 'splash-line' }, 'נוסעים יחד, נוסעים בטוח.'),
+    el('span', { class: 'splash-dots', 'aria-hidden': 'true' }, el('i'), el('i'), el('i')));
+  document.body.append(node);
+  // coming back with the browser's back button must not show the cover again
+  window.addEventListener('pageshow', () => node.remove(), { once: true });
+}
+
 export function markTripStarted(rideId) {
   try { localStorage.setItem(tripKey(rideId), '1'); } catch { /* private mode: the button stays grey until the page is opened again */ }
   document.dispatchEvent(new CustomEvent('saferide:trip-started', { detail: { rideId } }));
@@ -168,7 +180,7 @@ export function driverRideCard(ride, { lists, me, requests, people, onResult }) 
       ...waiting.map((q) => pendingBlock(q, ride, { lists, people, onResult }))) : null,
     // on the day of the ride: the trip screen with the children to pick up
     ride.ride_date === todayInJerusalem() && (ride.status === 'open' || ride.status === 'full')
-      ? el('a', { class: 'btn primary block', href: `trip.html?ride=${encodeURIComponent(ride.id)}`, onclick: () => markTripStarted(ride.id) }, icon('car'), 'התחל נסיעה') : null,
+      ? el('a', { class: 'btn primary block', href: `trip.html?ride=${encodeURIComponent(ride.id)}`, onclick: () => { markTripStarted(ride.id); coverWithSplash(); } }, icon('car'), 'התחל נסיעה') : null,
     rideActions(ride, { onResult })],
   });
 }
