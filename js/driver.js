@@ -40,6 +40,15 @@ async function decide(action, request, d, buttons, onResult) {
   for (const b of buttons) b.disabled = false;
 }
 
+// "The trip was started" is remembered on this device only (the trip screen opened for this ride). Until then the green "arrived safely" on the card is grey and
+// cannot be pressed. There is no field for it in the database; a driver who starts on one device and finishes on another sees the green button after opening the trip there.
+const tripKey = (rideId) => `saferide.trip.${rideId}`;
+const tripStarted = (rideId) => { try { return localStorage.getItem(tripKey(rideId)) === '1'; } catch { return false; } };
+export function markTripStarted(rideId) {
+  try { localStorage.setItem(tripKey(rideId), '1'); } catch { /* private mode: the button stays grey until the page is opened again */ }
+  document.dispatchEvent(new CustomEvent('saferide:trip-started', { detail: { rideId } }));
+}
+
 const END_MESSAGES = {
   cancel: 'ההסעה בוטלה. הבקשות שלה בוטלו, והמקומות בכיוון השני שוחררו.',
   complete: 'ההסעה סומנה כהושלמה.',
@@ -59,7 +68,7 @@ async function endAction(action, ride, buttons, onResult) {
   }
   if (answer.ok) onResult({ ok: true, message: END_MESSAGES[action] });
   else onResult({ ok: false, message: answer.message ?? 'משהו השתבש. נסו שוב.', reload: answer.code !== 'network' && answer.code !== 'server_error' });
-  for (const b of buttons) b.disabled = false;
+  for (const b of buttons) b.disabled = b.hasAttribute('data-wait');
 }
 
 // The buttons that end a ride: "arrived safely" during the ride day, "complete" after the ride time, and "cancel" while it is open or full.
@@ -75,6 +84,20 @@ export function rideActions(ride, { onResult, now = new Date(), only = null }) {
   const arrivalOpen = ride.status !== 'cancelled' && reportWindow(ride, now) === 'open';
   const arrival = want('arrival') && arrivalOpen
     ? el('button', { type: 'button', class: 'btn success block', onclick: () => endAction(!only && live ? 'finish' : 'report_arrival', ride, all(), onResult) }, icon('shield'), 'הגענו בבטחה') : null;
+  // on the card, a live ride whose trip was not started yet: the button is grey and cannot be pressed (it turns green when "start the trip" is pressed)
+  if (arrival && !only && live && !tripStarted(ride.id)) {
+    arrival.disabled = true;
+    arrival.setAttribute('data-wait', '');
+    arrival.title = 'אפשר לדווח אחרי שמתחילים את הנסיעה';
+    const wake = (event) => {
+      if (event.detail.rideId !== ride.id) return;
+      arrival.removeAttribute('data-wait');
+      arrival.removeAttribute('title');
+      arrival.disabled = false;
+      document.removeEventListener('saferide:trip-started', wake);
+    };
+    document.addEventListener('saferide:trip-started', wake);
+  }
   const complete = want('complete') && live && isPast(ride.ride_date, ride.ride_time.slice(0, 5), now) && (only || !arrivalOpen)
     ? el('button', { type: 'button', class: 'btn aqua block', onclick: () => endAction('complete', ride, all(), onResult) }, icon('flag'), 'סימון כהושלמה') : null;
   const dialog = live && want('cancel') ? el('dialog', { class: 'confirm', 'aria-labelledby': `cancel-t-${ride.id}` },
@@ -145,7 +168,7 @@ export function driverRideCard(ride, { lists, me, requests, people, onResult }) 
       ...waiting.map((q) => pendingBlock(q, ride, { lists, people, onResult }))) : null,
     // on the day of the ride: the trip screen with the children to pick up
     ride.ride_date === todayInJerusalem() && (ride.status === 'open' || ride.status === 'full')
-      ? el('a', { class: 'btn primary block', href: `trip.html?ride=${encodeURIComponent(ride.id)}` }, icon('car'), 'התחל נסיעה') : null,
+      ? el('a', { class: 'btn primary block', href: `trip.html?ride=${encodeURIComponent(ride.id)}`, onclick: () => markTripStarted(ride.id) }, icon('car'), 'התחל נסיעה') : null,
     rideActions(ride, { onResult })],
   });
 }

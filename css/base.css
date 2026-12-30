@@ -536,3 +536,6 @@ html:has(.sheet-bk:not([hidden])), html:has(.sheet-bk:not([hidden])) body { over
 /* The chat with Ridi: the title row (Ridi's face and "I am Ridi...") stays under the collapsed header while the bubbles scroll beneath it.
    It has a full background, and it sits below the header (15), the bottom bar (10) and the sheets (20). */
 .pgttl-fix { position: sticky; top: var(--hcol, 0px); z-index: 9; background: var(--sheet); margin: -10px calc(-1 * var(--space-4)) 0; padding: 10px var(--space-4) var(--space-4); }
+
+/* "Arrived safely" on the driver's card before the trip is started: grey and not pressable. */
+.btn.success:disabled { background: var(--none-bg); color: var(--none-fg); cursor: default; }
