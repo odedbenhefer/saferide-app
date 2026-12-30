@@ -20,6 +20,9 @@ async function call(action) {
   }
 }
 
+// The trip is asked from the server at once, while the sign-in check and the lists load, so the waits overlap instead of adding up.
+const tripAnswer = rideId ? call('trip').catch(() => ({ ok: false, code: 'network', message: 'לא הצלחנו להתחבר. נסו שוב.' })) : null;
+
 const telHref = (phone) => `tel:${phone.replace(/[^0-9+]/g, '')}`;
 
 function childCard(child, { out, areaName }) {
@@ -38,8 +41,7 @@ function childCard(child, { out, areaName }) {
 }
 
 try {
-  const me = await requireSession('parent');
-  const lists = await loadLists();
+  const [me, lists] = await Promise.all([requireSession('parent'), loadLists()]);
   const content = renderShell({ name: me.full_name, role: me.can_drive ? 'הורה מסיע' : 'הורה', tone: 'sky', title: 'הנסיעה', me, nav: 'rides',
     back: { href: 'my-ride.html', label: 'חזרה להסעות' } });
   if (!rideId) {
@@ -48,7 +50,7 @@ try {
     // the screen is not empty while the server answers: a card with the same dots as the loading screen
     const loading = el('section', { class: 'card trip-loading', role: 'status' }, el('p', { class: 'bs' }, 'טוענים את הנסיעה…'), el('div', { class: 'trip-dots', 'aria-hidden': 'true' }, el('i'), el('i'), el('i')));
     content.append(loading);
-    const answer = await call('trip');
+    const answer = await tripAnswer;
     loading.remove();
     if (!answer.ok) {
       content.append(el('p', { class: 'notice err', role: 'alert' }, answer.message ?? 'לא הצלחנו לטעון את הנסיעה.'));
