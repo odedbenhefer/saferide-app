@@ -7,7 +7,6 @@ import { loadLists } from '../lists.js';
 import { renderShell, showLoadError } from '../shell.js';
 import { el, icon, hebrewDay, shortDate, statusChip, dirChip } from '../dom.js';
 import { ACTIVITY_ICON } from '../cards.js';
-import { markTripStarted } from '../driver.js';
 import { weekdayOf } from '../../shared/dates.js';
 
 const rideId = new URLSearchParams(location.search).get('ride');
@@ -51,7 +50,8 @@ try {
       content.append(el('p', { class: 'notice err', role: 'alert' }, answer.message ?? 'לא הצלחנו לטעון את הנסיעה.'));
     } else {
       const { ride, children, own_child: ownChild } = answer;
-      markTripStarted(ride.id); // opening the trip screen is starting the trip: the card's "arrived safely" turns green
+      // opening the trip screen is starting the trip: the card's "arrived safely" turns green (the key is the one js/driver.js reads; no import, so a cached older driver.js cannot break this page)
+      try { localStorage.setItem(`saferide.trip.${ride.id}`, '1'); } catch { /* private mode */ }
       const out = ride.direction === 'to';
       const message = el('p', { role: 'status' });
       const done = el('section', { class: 'card', hidden: true },
