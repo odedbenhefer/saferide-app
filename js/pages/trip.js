@@ -69,7 +69,7 @@ try {
             message.textContent = 'שולחים…';
             const result = await call('finish');
             if (result.ok) {
-              finish.hidden = true;
+              finish.parentElement.hidden = true;
               message.textContent = '';
               done.hidden = false;
               done.scrollIntoView({ block: 'center' });
@@ -92,8 +92,9 @@ try {
           ownChild ? el('div', { class: 'trip-kid' }, el('div', { class: 'row' }, el('span', { class: 'av blush', 'aria-hidden': 'true' }, ownChild.charAt(0)),
             el('div', { class: 'grow' }, el('div', { class: 'bs' }, ownChild), el('div', { class: 'cap mut' }, 'הילד שלכם, כבר ברכב')))) : null,
           ...children.map((child) => childCard(child, { out, areaName: lists.areaName })),
-          empty),
-        finish, message, done, dialog].filter(Boolean));
+          empty,
+          el('div', { class: 'trip-end' }, finish, message)),
+        done, dialog].filter(Boolean));
     }
   }
 } catch {
